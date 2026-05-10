@@ -63,7 +63,7 @@
                            Foreground="{Binding IsError, Converter={StaticResource ErrorToStatusForegroundConverter}}" />
             </Border>
 
-            <!-- SonicVPN Block -->
+            <!-- RoseVPN Block -->
             <Border
                 Margin="0,28,0,0"
                 CornerRadius="14"
@@ -80,8 +80,8 @@
                     <DropShadowEffect BlurRadius="16" ShadowDepth="0" Opacity="0.2" Color="#00E5FF" />
                 </Border.Effect>
                 <StackPanel>
-                    <TextBlock Text="SonicVPN" FontSize="20" FontWeight="Bold" Foreground="#00E5FF" />
-                    <TextBlock Text="Низкий пинг и защита соединения. Подключение через Telegram-бота @bysonicvpn_bot" FontSize="13" Foreground="#B0BEC5" TextWrapping="Wrap" Margin="0,8,0,12" />
+                    <TextBlock Text="RoseVPN" FontSize="20" FontWeight="Bold" Foreground="#00E5FF" />
+                    <TextBlock Text="Низкий пинг и защита соединения. Подключение через Telegram-бота @rosevpnru_bot" FontSize="13" Foreground="#B0BEC5" TextWrapping="Wrap" Margin="0,8,0,12" />
                     <ui:Button Content="Перейти в Telegram" Appearance="Primary" Click="SonicVpnButton_Click" />
                 </StackPanel>
             </Border>

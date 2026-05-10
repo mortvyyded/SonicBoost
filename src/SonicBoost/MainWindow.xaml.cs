@@ -48,7 +48,7 @@ public partial class MainWindow : FluentWindow
 
     private void SonicVpnCard_Click(object sender, MouseButtonEventArgs e)
     {
-        Process.Start(new ProcessStartInfo("https://t.me/bysonicvpn_bot") { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo("https://t.me/rosevpnru_bot") { UseShellExecute = true });
     }
 
     private void OpenLogFile_Click(object sender, RoutedEventArgs e)

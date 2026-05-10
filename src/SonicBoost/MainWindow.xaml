@@ -75,7 +75,7 @@
                         Cursor="Hand" />
                 </StackPanel>
 
-                <!-- SonicVPN Card at bottom -->
+                <!-- RoseVPN Card at bottom -->
                 <Border
                     DockPanel.Dock="Bottom"
                     CornerRadius="10"
@@ -94,7 +94,7 @@
                     </Border.Effect>
                     <StackPanel>
                         <TextBlock
-                            Text="SonicVPN"
+                            Text="RoseVPN"
                             FontWeight="SemiBold"
                             FontSize="14"
                             Foreground="{StaticResource SonicVpnBrush}" />

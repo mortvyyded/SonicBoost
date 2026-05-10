@@ -231,4 +231,4 @@ CI/CD настроен через GitHub Actions — каждый push в main �
 Код открыт, лицензия MIT. Принимаем PR-ы, предлагайте свои твики.
 
 **GitHub:** [github.com/by-sonic/SonicBoost](https://github.com/by-sonic/SonicBoost)
-**Telegram-бот для VPN:** [@bysonicvpn_bot](https://t.me/bysonicvpn_bot)
+**Telegram-бот для VPN:** [@rosevpnru_bot](https://t.me/rosevpnru_bot)

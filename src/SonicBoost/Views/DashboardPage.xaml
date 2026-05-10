@@ -9,7 +9,7 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="40,28">
         <StackPanel MaxWidth="920">
 
-            <!-- SonicVPN Banner -->
+            <!-- RoseVPN Banner -->
             <Border
                 CornerRadius="14"
                 Padding="28,20"
@@ -31,8 +31,8 @@
                         <ColumnDefinition Width="Auto" />
                     </Grid.ColumnDefinitions>
                     <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="SonicVPN" FontSize="22" FontWeight="Bold" Foreground="#00E5FF" />
-                        <TextBlock Text="Защита соединения и низкий пинг. Подключение через Telegram-бота @bysonicvpn_bot" FontSize="13" Foreground="#B0BEC5" Margin="0,6,0,0" TextWrapping="Wrap" />
+                        <TextBlock Text="RoseVPN" FontSize="22" FontWeight="Bold" Foreground="#00E5FF" />
+                        <TextBlock Text="Защита соединения и низкий пинг. Подключение через Telegram-бота @rosevpnru_bot" FontSize="13" Foreground="#B0BEC5" Margin="0,6,0,0" TextWrapping="Wrap" />
                     </StackPanel>
                     <ui:Button Grid.Column="1" Content="Перейти в Telegram" Appearance="Primary" VerticalAlignment="Center" Click="SonicVpnButton_Click" />
                 </Grid>

@@ -1,3 +1,17 @@
+<!-- ROSEVPN-BANNER-START -->
+<p align="center">
+  <a href="https://t.me/rosevpnru_bot">
+    <img alt="RoseVPN — быстрый VPN" src="https://img.shields.io/badge/%F0%9F%8C%B9%20RoseVPN-%D0%9F%D0%BE%D0%B4%D0%BA%D0%BB%D1%8E%D1%87%D0%B8%D1%82%D1%8C%D1%81%D1%8F%20%D0%B2%20Telegram-E63946?style=for-the-badge&logo=telegram&logoColor=white&labelColor=1a1a1a" height="40"/>
+  </a>
+</p>
+<p align="center">
+  <sub><b>Быстрый VPN с обходом YouTube, Discord, Instagram</b> · Бесплатный пробный период · Подключение за 30 секунд через бот <a href="https://t.me/rosevpnru_bot">@rosevpnru_bot</a></sub>
+</p>
+
+---
+
+<!-- ROSEVPN-BANNER-END -->
+
 <div align="center">
 
 # SonicBoost
@@ -12,7 +26,7 @@
 **SonicBoost** — бесплатная утилита с открытым исходным кодом для тонкой настройки Windows 10/11 под игры.  
 28+ твиков реестра, управление службами, очистка телеметрии, оптимизация сети — всё с красивым UI и обратной связью.
 
-[Скачать .exe](https://github.com/by-sonic/SonicBoost/releases/latest) · [Статья на Хабре](#) · [SonicVPN](https://t.me/bysonicvpn_bot)
+[Скачать .exe](https://github.com/by-sonic/SonicBoost/releases/latest) · [Статья на Хабре](#) · [RoseVPN](https://t.me/rosevpnru_bot)
 
 </div>
 
@@ -66,10 +80,10 @@ dotnet publish src/SonicBoost/SonicBoost.csproj -c Release -r win-x64 --self-con
 - Цветовая маркировка рисков: **Безопасно** / **Умеренно** / **Продвинуто**
 - Открытый исходный код — проверяй каждую строку
 
-## SonicVPN
+## RoseVPN
 
 Защита соединения + низкий пинг для игр.  
-Подключение через Telegram-бота: [@bysonicvpn_bot](https://t.me/bysonicvpn_bot)
+Подключение через Telegram-бота: [@rosevpnru_bot](https://t.me/rosevpnru_bot)
 
 ## Лицензия
 
@@ -79,5 +93,5 @@ MIT — используй свободно. Звёздочка на репоз�
 
 <div align="center">
   <b>Сделано с любовью к играм</b><br>
-  <a href="https://t.me/bysonicvpn_bot">SonicVPN</a> · <a href="https://github.com/by-sonic/SonicBoost">GitHub</a>
+  <a href="https://t.me/rosevpnru_bot">RoseVPN</a> · <a href="https://github.com/by-sonic/SonicBoost">GitHub</a>
 </div>
