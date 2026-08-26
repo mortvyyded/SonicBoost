@@ -104,14 +104,21 @@ public partial class PowerViewModel : ObservableObject
         }
     }
 
+    /// <summary>
+    /// Привязана к кнопке «Активировать» в списке планов. Раньше команда
+    /// существовала, но ни одна кнопка её не вызывала — список планов был
+    /// декорацией.
+    /// </summary>
     [RelayCommand]
     private async Task SetPlanAsync(string guid)
     {
+        IsError = false;
         try
         {
             await Task.Run(() => _power.SetPlan(guid));
             await LoadPlansAsync();
-            _log.Info($"План электропитания изменён: {guid}");
+            StatusMessage = $"✓ Активирован план: {CurrentPlan}";
+            _log.Info(StatusMessage);
         }
         catch (Exception ex)
         {

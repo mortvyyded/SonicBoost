@@ -54,7 +54,11 @@
                                     <TextBlock Text="{Binding IsDisabledByUser, Converter={StaticResource InverseBoolToStatusTextConverter}}" 
                                                FontSize="11" FontWeight="SemiBold" Foreground="#EAEAEA" />
                                 </Border>
-                                <ToggleButton IsChecked="{Binding IsDisabledByUser, Mode=TwoWay}" />
+                                <ToggleButton
+                                    IsChecked="{Binding IsDisabledByUser, Mode=TwoWay}"
+                                    IsEnabled="{Binding IsApplying, Converter={StaticResource InverseBoolConverter}}"
+                                    Command="{Binding DataContext.ToggleServiceCommand, RelativeSource={RelativeSource AncestorType=Page}}"
+                                    CommandParameter="{Binding}" />
                             </StackPanel>
                         </ui:CardControl>
                     </DataTemplate>

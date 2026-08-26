@@ -1,5 +1,6 @@
 using System.Diagnostics;
 using System.Runtime.Versioning;
+using System.Text;
 
 namespace SonicBoost.Core.Debloat;
 
@@ -78,12 +79,17 @@ public class DebloatService
 
     private static string RunPowerShell(string command)
     {
+        // Заставляем PowerShell писать в UTF-8 и читаем ровно в UTF-8, вместо
+        // того чтобы угадывать кодовую страницу консоли по локали.
+        var wrapped = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; " + command;
+
         var psi = new ProcessStartInfo
         {
             FileName = "powershell.exe",
-            Arguments = $"-NoProfile -NonInteractive -Command \"{command}\"",
+            Arguments = $"-NoProfile -NonInteractive -Command \"{wrapped}\"",
             UseShellExecute = false,
             RedirectStandardOutput = true,
+            StandardOutputEncoding = new UTF8Encoding(false),
             CreateNoWindow = true
         };
 

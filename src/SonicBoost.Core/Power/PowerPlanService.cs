@@ -1,89 +1,76 @@
 using System.Diagnostics;
-using System.Globalization;
 using System.Runtime.Versioning;
-using System.Text;
 
 namespace SonicBoost.Core.Power;
 
 [SupportedOSPlatform("windows")]
 public class PowerPlanService
 {
-    private static readonly string UltimatePerformanceGuid = "e9a42b02-d5df-448d-aa00-03f14749eb61";
-
-    static PowerPlanService()
-    {
-        Encoding.RegisterProvider(CodePagesEncodingProvider.Instance);
-    }
+    private static readonly Guid UltimatePerformance = new("e9a42b02-d5df-448d-aa00-03f14749eb61");
+    private static readonly Guid HighPerformance = new("8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
 
     public PowerPlanInfo GetCurrentPlan()
     {
-        var output = RunPowercfg("/getactivescheme");
-        return ParsePlanInfo(output);
+        var active = PowerApi.GetActiveScheme();
+        if (active == null)
+            return new PowerPlanInfo { Name = "Не удалось определить" };
+
+        return new PowerPlanInfo
+        {
+            Guid = active.Value.ToString(),
+            Name = PowerApi.ReadFriendlyName(active.Value),
+            IsActive = true
+        };
     }
 
     public List<PowerPlanInfo> GetAllPlans()
     {
-        var output = RunPowercfg("/list");
-        var plans = new List<PowerPlanInfo>();
-        foreach (var line in output.Split('\n'))
-        {
-            if (line.Contains("GUID"))
+        var active = PowerApi.GetActiveScheme();
+
+        return PowerApi.EnumerateSchemes()
+            .Select(guid => new PowerPlanInfo
             {
-                plans.Add(ParsePlanInfo(line));
-            }
-        }
-        return plans;
+                Guid = guid.ToString(),
+                Name = PowerApi.ReadFriendlyName(guid),
+                IsActive = active.HasValue && active.Value == guid
+            })
+            .ToList();
     }
 
-    public bool IsUltimatePerformanceAvailable()
-    {
-        var plans = GetAllPlans();
-        return plans.Any(p => p.Guid.Equals(UltimatePerformanceGuid, StringComparison.OrdinalIgnoreCase));
-    }
+    public bool IsUltimatePerformanceAvailable() =>
+        PowerApi.EnumerateSchemes().Contains(UltimatePerformance);
 
+    /// <summary>
+    /// Включает «Максимальную производительность». Схема скрыта на части
+    /// сборок Windows — тогда её приходится продублировать, и активировать
+    /// нужно GUID копии, а не исходный.
+    /// </summary>
     public void EnableUltimatePerformance()
     {
-        if (!IsUltimatePerformanceAvailable())
+        if (IsUltimatePerformanceAvailable())
         {
-            RunPowercfg($"-duplicatescheme {UltimatePerformanceGuid}");
+            PowerApi.SetActiveScheme(UltimatePerformance);
+            return;
         }
-        RunPowercfg($"/setactive {UltimatePerformanceGuid}");
+
+        var duplicated = PowerApi.DuplicateScheme(UltimatePerformance);
+        PowerApi.SetActiveScheme(duplicated);
     }
 
-    public void SetPlan(string guid)
-    {
-        RunPowercfg($"/setactive {guid}");
-    }
+    public void SetPlan(string guid) => PowerApi.SetActiveScheme(Guid.Parse(guid));
 
-    public void SetHighPerformance()
-    {
-        RunPowercfg("/setactive 8c5e7fda-e8bf-4a96-9a85-a6e23a8c635c");
-    }
+    public void SetHighPerformance() => PowerApi.SetActiveScheme(HighPerformance);
 
-    public void DisableHibernation()
-    {
-        RunPowercfg("/hibernate off");
-    }
+    public void DisableHibernation() => RunPowercfg("/hibernate off");
 
-    public void EnableHibernation()
-    {
-        RunPowercfg("/hibernate on");
-    }
+    public void EnableHibernation() => RunPowercfg("/hibernate on");
 
-    private static Encoding GetOemEncoding()
-    {
-        try
-        {
-            var oemCp = CultureInfo.CurrentCulture.TextInfo.OEMCodePage;
-            return Encoding.GetEncoding(oemCp);
-        }
-        catch
-        {
-            return Encoding.GetEncoding(866);
-        }
-    }
-
-    private static string RunPowercfg(string args)
+    /// <summary>
+    /// Гибернация переключается только через powercfg — публичного API нет.
+    /// Вывод при этом не парсится, поэтому кодировка здесь не важна;
+    /// нас интересует лишь код возврата.
+    /// </summary>
+    private static void RunPowercfg(string args)
     {
         var psi = new ProcessStartInfo
         {
@@ -91,38 +78,16 @@ public class PowerPlanService
             Arguments = args,
             UseShellExecute = false,
             RedirectStandardOutput = true,
-            StandardOutputEncoding = GetOemEncoding(),
+            RedirectStandardError = true,
             CreateNoWindow = true
         };
 
-        using var process = Process.Start(psi);
-        if (process == null) return "";
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit(5000);
-        return output;
-    }
+        using var process = Process.Start(psi)
+            ?? throw new InvalidOperationException("Не удалось запустить powercfg");
 
-    private static PowerPlanInfo ParsePlanInfo(string line)
-    {
-        var info = new PowerPlanInfo();
-        var guidStart = line.IndexOf(':');
-        if (guidStart >= 0)
-        {
-            var guidPart = line[(guidStart + 1)..].Trim();
-            var spaceIdx = guidPart.IndexOf(' ');
-            if (spaceIdx > 0)
-            {
-                info.Guid = guidPart[..spaceIdx].Trim();
-                var nameStart = guidPart.IndexOf('(');
-                var nameEnd = guidPart.IndexOf(')');
-                if (nameStart >= 0 && nameEnd > nameStart)
-                {
-                    info.Name = guidPart[(nameStart + 1)..nameEnd];
-                }
-            }
-        }
-        info.IsActive = line.Contains('*');
-        return info;
+        process.WaitForExit(10000);
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"powercfg {args} вернул код {process.ExitCode}");
     }
 }
 

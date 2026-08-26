@@ -57,40 +57,42 @@ public partial class NetworkViewModel : ObservableObject
         IsLoading = false;
     }
 
+    /// <summary>
+    /// IsEnabled на входе — запрос пользователя (ToggleButton пишет его до
+    /// выполнения команды). Итоговое состояние перечитывается из реестра.
+    /// </summary>
     [RelayCommand]
     private async Task ToggleTweakAsync(TweakItem tweak)
     {
+        var requested = tweak.IsEnabled;
+
         tweak.IsApplying = true;
         IsError = false;
-        var wasEnabled = tweak.IsEnabled;
 
         try
         {
             await Task.Run(() =>
             {
-                if (tweak.IsEnabled)
-                    _net.RevertTweak(tweak);
-                else
+                if (requested)
                     _net.ApplyTweak(tweak);
+                else
+                    _net.RevertTweak(tweak);
             });
 
             var verified = _net.IsTweakApplied(tweak);
             tweak.IsEnabled = verified;
 
-            if (wasEnabled && !verified)
+            if (verified == requested)
             {
-                StatusMessage = $"✓ Отменено: {tweak.Name}";
-                _log.Info($"Отменено: {tweak.Name}");
-            }
-            else if (!wasEnabled && verified)
-            {
-                StatusMessage = $"✓ Применено и проверено: {tweak.Name}";
-                _log.Info($"Применено и проверено: {tweak.Name}");
+                StatusMessage = requested
+                    ? $"✓ Применено и проверено: {tweak.Name}"
+                    : $"✓ Отменено: {tweak.Name}";
+                _log.Info(StatusMessage);
             }
             else
             {
                 IsError = true;
-                StatusMessage = $"⚠ {tweak.Name} — значение не изменилось после записи";
+                StatusMessage = $"⚠ {tweak.Name} — значение в реестре не изменилось";
                 _log.Warn($"{tweak.Name} — значение не изменилось. Путь: {tweak.RegistryPath}\\{tweak.RegistryKey}");
             }
         }
@@ -99,15 +101,19 @@ public partial class NetworkViewModel : ObservableObject
             IsError = true;
             StatusMessage = $"⛔ Нет прав: {tweak.Name} — запустите от имени администратора";
             _log.Error($"Нет прав: {tweak.Name}", ex);
+            tweak.IsEnabled = _net.IsTweakApplied(tweak);
         }
         catch (Exception ex)
         {
             IsError = true;
             StatusMessage = $"❌ Ошибка: {tweak.Name} — {ex.Message}";
             _log.Error($"Ошибка при изменении: {tweak.Name}", ex);
+            tweak.IsEnabled = _net.IsTweakApplied(tweak);
         }
-
-        tweak.IsApplying = false;
+        finally
+        {
+            tweak.IsApplying = false;
+        }
     }
 
     [RelayCommand]

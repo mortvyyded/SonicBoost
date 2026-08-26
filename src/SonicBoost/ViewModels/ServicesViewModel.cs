@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SonicBoost.Core.Logging;
 using SonicBoost.Core.Services;
 using SonicBoost.Core.Tweaks.Models;
+using SonicBoost.Helpers;
 using System.Collections.ObjectModel;
 using System.ServiceProcess;
 
@@ -42,51 +43,116 @@ public partial class ServicesViewModel : ObservableObject
         IsLoading = false;
     }
 
+    /// <summary>
+    /// IsDisabledByUser на входе — запрос пользователя (ToggleButton пишет его
+    /// до выполнения команды): true — отключить службу, false — вернуть.
+    /// Фактическое состояние затем перечитывается через ServiceController.
+    /// </summary>
     [RelayCommand]
     private async Task ToggleServiceAsync(ServiceItem item)
     {
+        var shouldDisable = item.IsDisabledByUser;
+        var originalKnown = _manager.KnowsOriginalStartupType(item.ServiceName);
+
+        item.IsApplying = true;
         IsError = false;
+
         try
         {
             await Task.Run(() =>
             {
-                if (item.IsDisabledByUser)
-                    _manager.EnableService(item);
-                else
+                if (shouldDisable)
                     _manager.DisableService(item);
+                else
+                    _manager.EnableService(item);
             });
 
-            await Task.Run(() =>
+            await Task.Run(() => RefreshFromSystem(item));
+
+            if (item.IsDisabledByUser == shouldDisable)
             {
-                using var svc = new ServiceController(item.ServiceName);
-                svc.Refresh();
-                item.IsDisabledByUser = svc.StartType == ServiceStartMode.Disabled;
-                item.Status = svc.Status.ToString();
-                item.IsRunning = svc.Status == ServiceControllerStatus.Running;
-            });
-
-            StatusMessage = item.IsDisabledByUser
-                ? $"✓ Отключена и проверена: {item.DisplayName}"
-                : $"✓ Включена: {item.DisplayName}";
-            _log.Info(StatusMessage);
+                if (shouldDisable)
+                    StatusMessage = $"✓ Отключена и проверена: {item.DisplayName}";
+                else
+                    StatusMessage = originalKnown
+                        ? $"✓ Включена ({ToRussian(item.StartupType)}): {item.DisplayName}"
+                        : $"✓ Включена: {item.DisplayName} — исходный тип запуска неизвестен, выставлен «Вручную»";
+                _log.Info(StatusMessage);
+            }
+            else
+            {
+                IsError = true;
+                StatusMessage = $"⚠ {item.DisplayName} — тип запуска не изменился (политика безопасности?)";
+                _log.Warn($"{item.ServiceName} — тип запуска остался {item.StartupType}");
+            }
         }
         catch (UnauthorizedAccessException ex)
         {
             IsError = true;
             StatusMessage = $"⛔ Нет прав: {item.DisplayName} — запустите от имени администратора";
             _log.Error($"Нет прав: {item.DisplayName}", ex);
+            TryRefresh(item);
         }
         catch (Exception ex)
         {
             IsError = true;
             StatusMessage = $"❌ Ошибка: {item.DisplayName} — {ex.Message}";
             _log.Error($"Ошибка службы: {item.DisplayName}", ex);
+            TryRefresh(item);
+        }
+        finally
+        {
+            item.IsApplying = false;
         }
     }
+
+    private static void RefreshFromSystem(ServiceItem item)
+    {
+        using var svc = new ServiceController(item.ServiceName);
+        svc.Refresh();
+        item.StartupType = svc.StartType.ToString();
+        item.IsDisabledByUser = svc.StartType == ServiceStartMode.Disabled;
+        item.Status = svc.Status.ToString();
+        item.IsRunning = svc.Status == ServiceControllerStatus.Running;
+    }
+
+    /// <summary>Возвращает переключатель к реальному состоянию, чтобы он не врал после ошибки.</summary>
+    private static void TryRefresh(ServiceItem item)
+    {
+        try { RefreshFromSystem(item); } catch { }
+    }
+
+    private static string ToRussian(string startupType) => startupType switch
+    {
+        "Automatic" => "Автоматически",
+        "Manual" => "Вручную",
+        "Disabled" => "Отключено",
+        "Boot" => "Загрузка",
+        "System" => "Система",
+        _ => startupType
+    };
 
     [RelayCommand]
     private async Task DisableAllSafeAsync()
     {
+        var toDisable = Services.Where(s => s.Risk == ServiceRisk.Safe && !s.IsDisabledByUser).ToList();
+
+        if (toDisable.Count == 0)
+        {
+            StatusMessage = "Все безопасные службы уже отключены";
+            return;
+        }
+
+        if (!UserPrompt.Confirm(
+                "Отключить безопасные службы?",
+                $"Будет отключено служб: {toDisable.Count}.\n\n" +
+                "Исходный тип запуска каждой службы сохраняется, вернуть всё можно в разделе «Откат».\n\n" +
+                "Продолжить?"))
+        {
+            StatusMessage = "Отменено пользователем";
+            return;
+        }
+
         IsLoading = true;
         IsError = false;
         int count = 0;
@@ -94,7 +160,7 @@ public partial class ServicesViewModel : ObservableObject
 
         await Task.Run(() =>
         {
-            foreach (var svc in Services.Where(s => s.Risk == ServiceRisk.Safe && !s.IsDisabledByUser).ToList())
+            foreach (var svc in toDisable)
             {
                 try
                 {

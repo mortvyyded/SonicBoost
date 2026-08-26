@@ -180,9 +180,23 @@ public class PrivacyService
         catch { return false; }
     }
 
+    private const string HostsBlockStart = "# SonicBoost Telemetry Block";
+    private const string HostsBlockEnd = "# End SonicBoost Block";
+
+    private static string HostsPath => Path.Combine(
+        Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+
+    public bool AreTelemetryHostsBlocked() =>
+        File.Exists(HostsPath) && File.ReadAllText(HostsPath).Contains(HostsBlockStart);
+
+    /// <summary>
+    /// Пишет ОДИН помеченный блок и переписывает его целиком при повторном
+    /// вызове. Прошлая версия дописывала строки в конец файла и могла оставить
+    /// несколько маркеров конца блока, после чего снять блокировку было нечем.
+    /// </summary>
     public void BlockTelemetryHosts()
     {
-        var hostsPath = Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.System), "drivers", "etc", "hosts");
+        var hostsPath = HostsPath;
         var telemetryHosts = new[]
         {
             "vortex.data.microsoft.com",
@@ -201,22 +215,80 @@ public class PrivacyService
             "settings-sandbox.data.microsoft.com",
         };
 
-        var existingContent = File.Exists(hostsPath) ? File.ReadAllText(hostsPath) : "";
-        var linesToAdd = new List<string>();
+        var existing = File.Exists(hostsPath) ? File.ReadAllLines(hostsPath).ToList() : [];
+        var withoutOurBlock = StripOurBlock(existing);
 
-        if (!existingContent.Contains("# SonicBoost Telemetry Block"))
-            linesToAdd.Add("\n# SonicBoost Telemetry Block");
+        var block = new List<string> { HostsBlockStart };
+        block.AddRange(telemetryHosts.Select(h => $"0.0.0.0 {h}"));
+        block.Add(HostsBlockEnd);
 
-        foreach (var host in telemetryHosts)
+        BackupHostsFile(hostsPath);
+        File.WriteAllLines(hostsPath, withoutOurBlock.Concat(block));
+    }
+
+    /// <summary>Убирает блок SonicBoost из hosts, не трогая чужие записи.</summary>
+    public bool UnblockTelemetryHosts()
+    {
+        var hostsPath = HostsPath;
+        if (!File.Exists(hostsPath)) return false;
+
+        var existing = File.ReadAllLines(hostsPath).ToList();
+        var cleaned = StripOurBlock(existing);
+        if (cleaned.Count == existing.Count) return false;
+
+        BackupHostsFile(hostsPath);
+        File.WriteAllLines(hostsPath, cleaned);
+        return true;
+    }
+
+    private static List<string> StripOurBlock(List<string> lines)
+    {
+        var result = new List<string>();
+        var inside = false;
+
+        foreach (var line in lines)
         {
-            if (!existingContent.Contains(host))
-                linesToAdd.Add($"0.0.0.0 {host}");
+            var trimmed = line.Trim();
+
+            if (trimmed.StartsWith(HostsBlockStart, StringComparison.OrdinalIgnoreCase))
+            {
+                inside = true;
+                continue;
+            }
+
+            if (inside)
+            {
+                if (trimmed.StartsWith(HostsBlockEnd, StringComparison.OrdinalIgnoreCase))
+                    inside = false;
+                continue;
+            }
+
+            result.Add(line);
         }
 
-        if (linesToAdd.Count > 0)
+        // Хвостовые пустые строки от прошлых версий не копим.
+        while (result.Count > 0 && string.IsNullOrWhiteSpace(result[^1]))
+            result.RemoveAt(result.Count - 1);
+
+        return result;
+    }
+
+    private static void BackupHostsFile(string hostsPath)
+    {
+        try
         {
-            linesToAdd.Add("# End SonicBoost Block\n");
-            File.AppendAllLines(hostsPath, linesToAdd);
+            if (!File.Exists(hostsPath)) return;
+
+            var dir = Path.Combine(
+                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                "SonicBoost", "Backups");
+            Directory.CreateDirectory(dir);
+            File.Copy(hostsPath, Path.Combine(dir, $"hosts_{DateTime.Now:yyyyMMdd_HHmmss}.bak"), true);
+        }
+        catch
+        {
+            // Не смогли сохранить копию — сама правка hosts всё равно обратима
+            // через UnblockTelemetryHosts, блок помечен маркерами.
         }
     }
 

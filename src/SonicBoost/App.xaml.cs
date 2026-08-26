@@ -42,6 +42,7 @@ public partial class App : Application
             services.AddSingleton<NetworkViewModel>();
             services.AddSingleton<DriversViewModel>();
             services.AddSingleton<PowerViewModel>();
+            services.AddSingleton<BackupViewModel>();
 
             services.AddSingleton<MainWindow>();
         })

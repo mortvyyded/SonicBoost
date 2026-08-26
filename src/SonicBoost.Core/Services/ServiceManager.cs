@@ -62,15 +62,26 @@ public class ServiceManager
             throw new InvalidOperationException($"Служба {item.DisplayName} не была отключена — проверьте политику безопасности");
     }
 
-    public void EnableService(ServiceItem item, string startMode = "demand")
+    /// <summary>
+    /// Возвращает службе ИСХОДНЫЙ тип запуска из бэкапа. Раньше здесь стояло
+    /// жёсткое "demand", из-за чего служба, бывшая Automatic, после включения
+    /// обратно становилась «Вручную» — то есть «откат» тихо менял систему.
+    /// </summary>
+    public void EnableService(ServiceItem item, string? startMode = null)
     {
         if (!TweakEngine.IsAdmin())
             throw new UnauthorizedAccessException("Требуются права администратора для управления службами");
 
-        var (exitCode, output) = RunScWithOutput($"config \"{item.ServiceName}\" start= {startMode}");
+        var mode = startMode ?? BackupService.ToScStartMode(_backup.GetOriginalStartupType(item.ServiceName));
+
+        var (exitCode, output) = RunScWithOutput($"config \"{item.ServiceName}\" start= {mode}");
         if (exitCode != 0)
             throw new InvalidOperationException($"sc.exe вернул код {exitCode}: {output}");
     }
+
+    /// <summary>Знаем ли мы исходный тип запуска — чтобы честно сказать об этом в UI.</summary>
+    public bool KnowsOriginalStartupType(string serviceName) =>
+        _backup.GetOriginalStartupType(serviceName) != null;
 
     public void StopService(string name)
     {

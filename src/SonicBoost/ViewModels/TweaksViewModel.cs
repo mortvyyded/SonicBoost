@@ -3,6 +3,7 @@ using CommunityToolkit.Mvvm.Input;
 using SonicBoost.Core.Logging;
 using SonicBoost.Core.Tweaks;
 using SonicBoost.Core.Tweaks.Models;
+using SonicBoost.Helpers;
 using System.Collections.ObjectModel;
 
 namespace SonicBoost.ViewModels;
@@ -52,40 +53,45 @@ public partial class TweaksViewModel : ObservableObject
         IsLoading = false;
     }
 
+    /// <summary>
+    /// Привязана к переключателю карточки. ToggleButton успевает записать в
+    /// IsEnabled новое значение до выполнения команды (OnToggle идёт раньше
+    /// OnClick), поэтому здесь IsEnabled — это ЗАПРОС пользователя, а не
+    /// текущее состояние реестра. По итогам записи значение перечитывается
+    /// из реестра, и переключатель отражает факт, а не желание.
+    /// </summary>
     [RelayCommand]
     private async Task ToggleTweakAsync(TweakItem tweak)
     {
+        var requested = tweak.IsEnabled;
+
         tweak.IsApplying = true;
         IsError = false;
-        var wasEnabled = tweak.IsEnabled;
 
         try
         {
             await Task.Run(() =>
             {
-                if (tweak.IsEnabled)
-                    _engine.RevertTweak(tweak);
-                else
+                if (requested)
                     _engine.ApplyTweak(tweak);
+                else
+                    _engine.RevertTweak(tweak);
             });
 
             var verified = _engine.IsTweakApplied(tweak);
             tweak.IsEnabled = verified;
 
-            if (wasEnabled && !verified)
+            if (verified == requested)
             {
-                StatusMessage = $"✓ Отменено: {tweak.Name}";
-                _log.Info($"Отменено: {tweak.Name}");
-            }
-            else if (!wasEnabled && verified)
-            {
-                StatusMessage = $"✓ Применено и проверено: {tweak.Name}";
-                _log.Info($"Применено и проверено: {tweak.Name}");
+                StatusMessage = requested
+                    ? $"✓ Применено и проверено: {tweak.Name}"
+                    : $"✓ Отменено: {tweak.Name}";
+                _log.Info(StatusMessage);
             }
             else
             {
                 IsError = true;
-                StatusMessage = $"⚠ {tweak.Name} — значение не изменилось после записи";
+                StatusMessage = $"⚠ {tweak.Name} — значение в реестре не изменилось";
                 _log.Warn($"{tweak.Name} — значение не изменилось. Путь: {tweak.RegistryPath}\\{tweak.RegistryKey}");
             }
         }
@@ -94,23 +100,48 @@ public partial class TweaksViewModel : ObservableObject
             IsError = true;
             StatusMessage = $"⛔ Нет прав: {tweak.Name} — запустите от имени администратора";
             _log.Error($"Нет прав: {tweak.Name}", ex);
+            tweak.IsEnabled = _engine.IsTweakApplied(tweak);
         }
         catch (Exception ex)
         {
             IsError = true;
             StatusMessage = $"❌ Ошибка: {tweak.Name} — {ex.Message}";
             _log.Error($"Ошибка при изменении: {tweak.Name}", ex);
+            tweak.IsEnabled = _engine.IsTweakApplied(tweak);
         }
-
-        tweak.IsApplying = false;
+        finally
+        {
+            tweak.IsApplying = false;
+        }
     }
 
     [RelayCommand]
     private async Task ApplyAllAsync()
     {
+        var toApply = Tweaks.Where(t => !t.IsEnabled).ToList();
+
+        if (toApply.Count == 0)
+        {
+            StatusMessage = "Все твики уже применены";
+            return;
+        }
+
+        var moderate = toApply.Count(t => t.Risk == TweakRisk.Moderate);
+        var advanced = toApply.Count(t => t.Risk == TweakRisk.Advanced);
+
+        if (!UserPrompt.Confirm(
+                "Применить все твики?",
+                $"Будет изменено параметров реестра: {toApply.Count}.\n" +
+                $"Из них с пометкой «Умеренно»: {moderate}, «Продвинуто»: {advanced}.\n\n" +
+                "Исходные значения сохраняются, откатить всё можно в разделе «Откат».\n\n" +
+                "Продолжить?"))
+        {
+            StatusMessage = "Отменено пользователем";
+            return;
+        }
+
         IsLoading = true;
         IsError = false;
-        var toApply = Tweaks.Where(t => !t.IsEnabled).ToList();
         int applied = 0;
         int failed = 0;
         var errors = new List<string>();

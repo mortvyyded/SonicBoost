@@ -43,6 +43,7 @@ public partial class MainWindow : FluentWindow
         "Network" => new NetworkPage(App.GetService<NetworkViewModel>()),
         "Drivers" => new DriversPage(App.GetService<DriversViewModel>()),
         "Power" => new PowerPage(App.GetService<PowerViewModel>()),
+        "Backup" => new BackupPage(App.GetService<BackupViewModel>()),
         _ => null
     };
 

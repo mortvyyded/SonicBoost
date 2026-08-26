@@ -19,6 +19,8 @@
             <helpers:RiskToRussianConverter x:Key="RiskToRussianConverter" />
             <helpers:ServiceStatusToRussianConverter x:Key="ServiceStatusToRussianConverter" />
             <helpers:BoolToVisibilityConverter x:Key="BoolToVisibilityConverter" />
+            <helpers:InverseBoolConverter x:Key="InverseBoolConverter" />
+            <helpers:InverseBoolToVisibilityConverter x:Key="InverseBoolToVisibilityConverter" />
             <helpers:StringToVisibilityConverter x:Key="StringToVisibilityConverter" />
             <helpers:BoolToStatusTextConverter x:Key="BoolToStatusTextConverter" />
             <helpers:BoolToStatusBrushConverter x:Key="BoolToStatusBrushConverter" />

@@ -21,6 +21,9 @@ public partial class ServiceItem : ObservableObject
 
     [ObservableProperty]
     private bool _isDisabledByUser;
+
+    [ObservableProperty]
+    private bool _isApplying;
 }
 
 public enum ServiceRisk

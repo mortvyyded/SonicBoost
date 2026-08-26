@@ -17,7 +17,8 @@ public partial class ServicesPage : Page
 
     private async void Page_Loaded(object sender, RoutedEventArgs e)
     {
-        if (_vm.Services.Count == 0)
-            await _vm.LoadServicesCommand.ExecuteAsync(null);
+        // Перечитываем состояние при каждом заходе на страницу: иначе после
+        // отката или изменений извне бейджи показывали бы устаревшую картину.
+        await _vm.LoadServicesCommand.ExecuteAsync(null);
     }
 }
