@@ -1,104 +1,134 @@
-using System.Diagnostics;
+using SonicBoost.Core.Infrastructure;
 using System.Runtime.Versioning;
 using System.Text;
+using System.Text.RegularExpressions;
 
 namespace SonicBoost.Core.Debloat;
 
 [SupportedOSPlatform("windows")]
 public class DebloatService
 {
+    private static readonly Regex SafePackageName = new(
+        @"^[A-Za-z0-9][A-Za-z0-9._-]{0,255}$", RegexOptions.Compiled | RegexOptions.CultureInvariant);
+
     public List<BloatApp> GetInstalledBloatware()
     {
-        var known = GetKnownBloatware();
-        var installed = new List<BloatApp>();
-
+        var result = new List<BloatApp>();
         try
         {
-            var output = RunPowerShell("Get-AppxPackage | Select-Object -Property Name | ConvertTo-Json");
-            if (string.IsNullOrWhiteSpace(output)) return installed;
+            var packageList = RunPowerShellAsync(
+                "Get-AppxPackage | ForEach-Object { $_.Name }").GetAwaiter().GetResult();
+            if (string.IsNullOrWhiteSpace(packageList))
+                return result;
 
-            foreach (var app in known)
+            var installed = packageList.Split(['\r', '\n'], StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+                .ToHashSet(StringComparer.OrdinalIgnoreCase);
+            foreach (var known in GetKnownBloatware())
             {
-                if (output.Contains(app.PackageName, StringComparison.OrdinalIgnoreCase))
+                if (installed.Contains(known.PackageName))
                 {
-                    app.IsInstalled = true;
-                    installed.Add(app);
+                    known.IsInstalled = true;
+                    result.Add(known);
                 }
             }
-        }
-        catch { }
-
-        return installed;
-    }
-
-    public bool RemoveApp(string packageName)
-    {
-        try
-        {
-            var output = RunPowerShell($"Get-AppxPackage *{packageName}* | Remove-AppxPackage -ErrorAction SilentlyContinue");
-            return true;
         }
         catch
         {
-            return false;
+            // Сканирование не должно ронять приложение; пустой список означает «ничего не найдено».
         }
+
+        return result;
     }
 
-    public long CleanTempFiles()
+    public async Task<bool> RemoveAppAsync(string packageName, CancellationToken cancellationToken = default)
     {
-        long totalFreed = 0;
+        if (string.IsNullOrWhiteSpace(packageName) || !SafePackageName.IsMatch(packageName))
+            throw new ArgumentException("Недопустимое имя пакета.", nameof(packageName));
+
+        string PkgLiteral() => packageName.Replace("'", "''", StringComparison.Ordinal);
+        var removeScript =
+            "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; " +
+            "$ErrorActionPreference='Stop'; " +
+            $"$packages = @(Get-AppxPackage -Name '{PkgLiteral()}'); " +
+            "if ($packages.Count -eq 0) { Write-Output 'NOT_FOUND'; exit 2 }; " +
+            "foreach ($pkg in $packages) { $pkg | Remove-AppxPackage -ErrorAction Stop }; " +
+            $"if (@(Get-AppxPackage -Name '{PkgLiteral()}').Count -gt 0) {{ Write-Output 'STILL_INSTALLED'; exit 3 }}; " +
+            "Write-Output 'REMOVED'";
+        var result = await RunPowerShellCoreAsync(removeScript, TimeSpan.FromSeconds(120), cancellationToken)
+            .ConfigureAwait(false);
+        return result.Succeeded && result.StandardOutput.Contains("REMOVED", StringComparison.Ordinal);
+    }
+
+    public CleanupResult CleanTempFiles()
+    {
         var dirs = new[]
         {
             Path.GetTempPath(),
-            Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "Temp"),
-            @"C:\Windows\Temp",
-            @"C:\Windows\SoftwareDistribution\Download",
+            Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData) is { Length: > 0 } local
+                ? Path.Combine(local, "Temp") : "",
+            Environment.GetEnvironmentVariable("SystemRoot") is { Length: > 0 } root
+                ? Path.Combine(root, "Temp") : ""
         };
+        var visited = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        long freed = 0;
+        int deleted = 0, skipped = 0;
 
-        foreach (var dir in dirs)
+        foreach (var dir in dirs.Where(d => !string.IsNullOrWhiteSpace(d)))
         {
-            if (!Directory.Exists(dir)) continue;
+            string full;
+            try { full = Path.GetFullPath(dir); } catch { continue; }
+            if (!visited.Add(full.TrimEnd(Path.DirectorySeparatorChar)) || !Directory.Exists(full))
+                continue;
+
+            IEnumerable<string> files;
             try
             {
-                foreach (var file in Directory.GetFiles(dir, "*", SearchOption.AllDirectories))
+                files = Directory.EnumerateFiles(full, "*", new EnumerationOptions
                 {
-                    try
-                    {
-                        var info = new FileInfo(file);
-                        totalFreed += info.Length;
-                        info.Delete();
-                    }
-                    catch { }
+                    RecurseSubdirectories = true,
+                    IgnoreInaccessible = true,
+                    AttributesToSkip = FileAttributes.ReparsePoint
+                }).ToList();
+            }
+            catch
+            {
+                continue;
+            }
+
+            foreach (var file in files)
+            {
+                try
+                {
+                    var info = new FileInfo(file);
+                    var length = info.Length;
+                    info.Delete();
+                    freed += length;
+                    deleted++;
+                }
+                catch
+                {
+                    skipped++;
                 }
             }
-            catch { }
         }
 
-        return totalFreed;
+        return new CleanupResult(freed, deleted, skipped);
     }
 
-    private static string RunPowerShell(string command)
+    private static async Task<string> RunPowerShellAsync(string command, CancellationToken cancellationToken = default)
     {
-        // Заставляем PowerShell писать в UTF-8 и читаем ровно в UTF-8, вместо
-        // того чтобы угадывать кодовую страницу консоли по локали.
-        var wrapped = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; " + command;
-
-        var psi = new ProcessStartInfo
-        {
-            FileName = "powershell.exe",
-            Arguments = $"-NoProfile -NonInteractive -Command \"{wrapped}\"",
-            UseShellExecute = false,
-            RedirectStandardOutput = true,
-            StandardOutputEncoding = new UTF8Encoding(false),
-            CreateNoWindow = true
-        };
-
-        using var process = Process.Start(psi);
-        if (process == null) return "";
-        var output = process.StandardOutput.ReadToEnd();
-        process.WaitForExit(30000);
-        return output;
+        var script = "[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; " + command;
+        var result = await RunPowerShellCoreAsync(script, TimeSpan.FromSeconds(30), cancellationToken).ConfigureAwait(false);
+        return result.StandardOutput;
     }
+
+    private static Task<ProcessResult> RunPowerShellCoreAsync(string script, TimeSpan timeout, CancellationToken cancellationToken)
+        => ProcessRunner.RunAsync(
+            "powershell.exe",
+            new[] { "-NoProfile", "-NonInteractive", "-Command", script },
+            timeout,
+            new UTF8Encoding(false),
+            cancellationToken);
 
     private static List<BloatApp> GetKnownBloatware() =>
     [
@@ -129,6 +159,11 @@ public class DebloatService
         new("SpotifyAB.SpotifyMusic", "Spotify", "Предустановленная музыка"),
         new("Disney.37853FC22B2CE", "Disney+", "Предустановленный Disney+"),
     ];
+}
+
+public sealed record CleanupResult(long FreedBytes, int DeletedFiles, int SkippedFiles)
+{
+    public double FreedMegabytes => FreedBytes / 1024d / 1024d;
 }
 
 public class BloatApp

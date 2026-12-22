@@ -1,8 +1,7 @@
-using Microsoft.Win32;
 using SonicBoost.Core.Backup;
 using SonicBoost.Core.Tweaks.Models;
-using System.Runtime.Versioning;
 using System.Security.Principal;
+using System.Runtime.Versioning;
 
 namespace SonicBoost.Core.Tweaks;
 
@@ -10,68 +9,25 @@ namespace SonicBoost.Core.Tweaks;
 public class TweakEngine
 {
     private readonly BackupService _backup;
+    private readonly IRegistryValueStore _registry;
 
     public TweakEngine(BackupService backup)
+        : this(backup, new WindowsRegistryValueStore())
+    {
+    }
+
+    public TweakEngine(BackupService backup, IRegistryValueStore registry)
     {
         _backup = backup;
+        _registry = registry;
     }
 
     public static bool IsAdmin()
     {
-        using var identity = WindowsIdentity.GetCurrent();
-        var principal = new WindowsPrincipal(identity);
-        return principal.IsInRole(WindowsBuiltInRole.Administrator);
-    }
-
-    public List<TweakItem> GetAllTweaks() => TweakDefinitions.All();
-
-    /// <summary>
-    /// Applies tweak and verifies it was written. Throws on failure.
-    /// </summary>
-    public void ApplyTweak(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath) || string.IsNullOrEmpty(tweak.RegistryKey))
-            throw new InvalidOperationException("Не задан путь или ключ реестра");
-
-        if (tweak.RegistryPath.StartsWith("HKLM") && !IsAdmin())
-            throw new UnauthorizedAccessException("Требуются права администратора для записи в HKLM");
-
-        _backup.BackupRegistryValue(tweak.RegistryPath, tweak.RegistryKey);
-        SetRegistryValue(tweak.RegistryPath, tweak.RegistryKey, tweak.EnabledValue!, tweak.ValueKind);
-
-        if (!IsTweakApplied(tweak))
-            throw new InvalidOperationException("Значение не записалось — проверьте права или политику безопасности");
-    }
-
-    /// <summary>
-    /// Reverts tweak and verifies. Throws on failure.
-    /// </summary>
-    public void RevertTweak(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath) || string.IsNullOrEmpty(tweak.RegistryKey))
-            throw new InvalidOperationException("Не задан путь или ключ реестра");
-
-        if (tweak.DisabledValue != null)
-        {
-            SetRegistryValue(tweak.RegistryPath, tweak.RegistryKey, tweak.DisabledValue, tweak.ValueKind);
-
-            var current = GetRegistryValue(tweak.RegistryPath, tweak.RegistryKey);
-            if (current?.ToString() != tweak.DisabledValue.ToString())
-                throw new InvalidOperationException("Откат не удался — значение не изменилось");
-        }
-    }
-
-    public bool IsTweakApplied(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath) || string.IsNullOrEmpty(tweak.RegistryKey))
-            return false;
-
         try
         {
-            var value = GetRegistryValue(tweak.RegistryPath, tweak.RegistryKey);
-            if (value == null || tweak.EnabledValue == null)
-                return false;
-            return value.ToString() == tweak.EnabledValue.ToString();
+            using var identity = WindowsIdentity.GetCurrent();
+            return new WindowsPrincipal(identity).IsInRole(WindowsBuiltInRole.Administrator);
         }
         catch
         {
@@ -79,27 +35,63 @@ public class TweakEngine
         }
     }
 
-    private static void SetRegistryValue(string path, string key, object value, RegistryValueKind kind)
+    public List<TweakItem> GetAllTweaks() => TweakDefinitions.All();
+
+    public void ApplyTweak(TweakItem tweak)
     {
-        var (root, subPath) = ParseRegistryPath(path);
-        using var regKey = root.CreateSubKey(subPath, true)
-            ?? throw new UnauthorizedAccessException($"Не удалось открыть ключ: {path}");
-        regKey.SetValue(key, value, kind);
+        ValidateTweak(tweak);
+        if (tweak.RegistryPath!.StartsWith("HKLM", StringComparison.OrdinalIgnoreCase) && !IsAdmin())
+            throw new UnauthorizedAccessException("Требуются права администратора для записи в HKLM.");
+
+        _backup.BackupRegistryValue(tweak.RegistryPath, tweak.RegistryKey!, tweak.ValueKind, tweak.EnabledValue!);
+        _registry.Write(tweak.RegistryPath, tweak.RegistryKey!, tweak.ValueKind, tweak.EnabledValue!);
+
+        if (!IsTweakApplied(tweak))
+            throw new InvalidOperationException("Значение не записалось — проверьте права или политику безопасности. Исходное состояние сохранено для отката.");
     }
 
-    private static object? GetRegistryValue(string path, string key)
+    /// <summary>Возвращает именно исходное значение из резервной копии, а не захардкоженный «по умолчанию».</summary>
+    public void RevertTweak(TweakItem tweak)
     {
-        var (root, subPath) = ParseRegistryPath(path);
-        using var regKey = root.OpenSubKey(subPath, false);
-        return regKey?.GetValue(key);
+        ValidateTweak(tweak);
+        var result = _backup.RevertRegistryValue(tweak.RegistryPath!, tweak.RegistryKey!);
+        switch (result.Status)
+        {
+            case RestoreStatus.Restored:
+            case RestoreStatus.AlreadyOriginal:
+                return;
+            case RestoreStatus.NoBackup:
+                if (IsTweakApplied(tweak))
+                    throw new InvalidOperationException(
+                        "Для этого параметра нет сохранённого исходного значения — SonicBoost не будет угадывать его и ничего не меняет.");
+                return;
+            case RestoreStatus.Conflict:
+                throw new BackupConflictException(result.Message);
+            default:
+                throw new InvalidOperationException(result.Message);
+        }
     }
 
-    private static (RegistryKey root, string subPath) ParseRegistryPath(string path)
+    public bool IsTweakApplied(TweakItem tweak)
     {
-        if (path.StartsWith("HKLM\\"))
-            return (Registry.LocalMachine, path[5..]);
-        if (path.StartsWith("HKCU\\"))
-            return (Registry.CurrentUser, path[5..]);
-        throw new ArgumentException($"Unsupported registry path: {path}");
+        if (string.IsNullOrWhiteSpace(tweak.RegistryPath) || string.IsNullOrWhiteSpace(tweak.RegistryKey))
+            return false;
+        try
+        {
+            var current = _registry.Read(tweak.RegistryPath, tweak.RegistryKey);
+            return RegistryValueCodec.Matches(current, tweak.ValueKind, tweak.EnabledValue);
+        }
+        catch
+        {
+            return false;
+        }
+    }
+
+    private static void ValidateTweak(TweakItem tweak)
+    {
+        if (string.IsNullOrWhiteSpace(tweak.RegistryPath) || string.IsNullOrWhiteSpace(tweak.RegistryKey))
+            throw new InvalidOperationException("Не задан путь или имя параметра реестра.");
+        if (tweak.EnabledValue is null)
+            throw new InvalidOperationException("Не задано значение включаемого параметра.");
     }
 }

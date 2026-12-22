@@ -118,7 +118,8 @@ public partial class TweaksViewModel : ObservableObject
     [RelayCommand]
     private async Task ApplyAllAsync()
     {
-        var toApply = Tweaks.Where(t => !t.IsEnabled).ToList();
+        var toApply = Tweaks.Where(t => !t.IsEnabled && t.Risk != TweakRisk.Advanced).ToList();
+        var skippedAdvanced = Tweaks.Count(t => !t.IsEnabled && t.Risk == TweakRisk.Advanced);
 
         if (toApply.Count == 0)
         {
@@ -130,11 +131,11 @@ public partial class TweaksViewModel : ObservableObject
         var advanced = toApply.Count(t => t.Risk == TweakRisk.Advanced);
 
         if (!UserPrompt.Confirm(
-                "Применить все твики?",
+                "Применить рекомендуемые твики?",
                 $"Будет изменено параметров реестра: {toApply.Count}.\n" +
-                $"Из них с пометкой «Умеренно»: {moderate}, «Продвинуто»: {advanced}.\n\n" +
-                "Исходные значения сохраняются, откатить всё можно в разделе «Откат».\n\n" +
-                "Продолжить?"))
+                $"Из них с пометкой «Умеренно»: {moderate}. Твики «Продвинуто» автоматически не включаются (пропущено: {skippedAdvanced}) — включайте их вручную после сравнения эффекта.\n\n" +
+                "Исходные значения сохраняются, откатить применённое можно в разделе «Откат». Некоторые параметры вступают в силу после перезапуска." +
+                "\n\nПродолжить?"))
         {
             StatusMessage = "Отменено пользователем";
             return;

@@ -75,38 +75,6 @@
                         Cursor="Hand" />
                 </StackPanel>
 
-                <!-- RoseVPN Card at bottom -->
-                <Border
-                    DockPanel.Dock="Bottom"
-                    CornerRadius="10"
-                    Padding="14,12"
-                    Margin="14,10,14,16"
-                    Cursor="Hand"
-                    MouseLeftButtonUp="SonicVpnCard_Click">
-                    <Border.Background>
-                        <LinearGradientBrush StartPoint="0,0" EndPoint="1,1">
-                            <GradientStop Color="#1A1E90FF" Offset="0" />
-                            <GradientStop Color="#1A00D4AA" Offset="1" />
-                        </LinearGradientBrush>
-                    </Border.Background>
-                    <Border.Effect>
-                        <DropShadowEffect BlurRadius="12" ShadowDepth="0" Opacity="0.2" Color="#1E90FF" />
-                    </Border.Effect>
-                    <StackPanel>
-                        <TextBlock
-                            Text="RoseVPN"
-                            FontWeight="SemiBold"
-                            FontSize="14"
-                            Foreground="{StaticResource SonicVpnBrush}" />
-                        <TextBlock
-                            Text="Защита и низкий пинг — в Telegram"
-                            FontSize="11"
-                            Foreground="#A0AABB"
-                            Margin="0,4,0,0"
-                            TextWrapping="Wrap" />
-                    </StackPanel>
-                </Border>
-
                 <!-- Nav Items -->
                 <ListBox
                     x:Name="NavList"
@@ -155,6 +123,12 @@
                         <StackPanel Orientation="Horizontal">
                             <ui:SymbolIcon Symbol="TopSpeed24" FontSize="18" Margin="0,0,12,0" />
                             <TextBlock Text="Игровые твики" VerticalAlignment="Center" FontSize="14" />
+                        </StackPanel>
+                    </ListBoxItem>
+                    <ListBoxItem Tag="GameMode">
+                        <StackPanel Orientation="Horizontal">
+                            <ui:SymbolIcon Symbol="Games24" FontSize="18" Margin="0,0,12,0" />
+                            <TextBlock Text="Игровой режим" VerticalAlignment="Center" FontSize="14" />
                         </StackPanel>
                     </ListBoxItem>
                     <ListBoxItem Tag="Services">

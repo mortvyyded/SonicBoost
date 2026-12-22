@@ -3,7 +3,9 @@ using Microsoft.Extensions.Hosting;
 using SonicBoost.Core.Backup;
 using SonicBoost.Core.Debloat;
 using SonicBoost.Core.Drivers;
+using SonicBoost.Core.Gaming;
 using SonicBoost.Core.Hardware;
+using SonicBoost.Core.Infrastructure;
 using SonicBoost.Core.Logging;
 using SonicBoost.Core.Network;
 using SonicBoost.Core.Power;
@@ -24,6 +26,7 @@ public partial class App : Application
         .ConfigureServices((_, services) =>
         {
             services.AddSingleton<LogService>();
+            services.AddSingleton<IRegistryValueStore, WindowsRegistryValueStore>();
             services.AddSingleton<BackupService>();
             services.AddSingleton<HardwareDetectionService>();
             services.AddSingleton<TweakEngine>();
@@ -33,6 +36,10 @@ public partial class App : Application
             services.AddSingleton<NetworkOptimizer>();
             services.AddSingleton<DriverService>();
             services.AddSingleton<PowerPlanService>();
+            services.AddSingleton<SystemMetricsService>();
+            services.AddSingleton<GameSessionService>();
+            services.AddSingleton<StartupNoiseService>();
+            services.AddSingleton<GameProfileStore>();
 
             services.AddSingleton<DashboardViewModel>();
             services.AddSingleton<TweaksViewModel>();
@@ -42,6 +49,7 @@ public partial class App : Application
             services.AddSingleton<NetworkViewModel>();
             services.AddSingleton<DriversViewModel>();
             services.AddSingleton<PowerViewModel>();
+            services.AddSingleton<GameModeViewModel>();
             services.AddSingleton<BackupViewModel>();
 
             services.AddSingleton<MainWindow>();
@@ -94,6 +102,20 @@ public partial class App : Application
 
         var log = GetService<LogService>();
         log.Info($"SonicBoost запущен. Админ: {IsAdmin}");
+
+        try
+        {
+            var recovery = GetService<GameSessionService>().RecoverIfNeeded();
+            if (recovery is not null)
+            {
+                if (recovery.Success) log.Info("GameSession: " + recovery.Message);
+                else log.Warn("GameSession: " + recovery.Message);
+            }
+        }
+        catch (Exception ex)
+        {
+            log.Error("GameSession recovery", ex);
+        }
 
         GetService<MainWindow>().Show();
         base.OnStartup(e);

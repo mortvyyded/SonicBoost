@@ -3,6 +3,7 @@ using SonicBoost.Core.Backup;
 using SonicBoost.Core.Tweaks;
 using SonicBoost.Core.Tweaks.Models;
 using System.Runtime.Versioning;
+using System.Text;
 
 namespace SonicBoost.Core.Privacy;
 
@@ -10,9 +11,11 @@ namespace SonicBoost.Core.Privacy;
 public class PrivacyService
 {
     private readonly BackupService _backup;
+    private readonly TweakEngine _engine;
 
-    public PrivacyService(BackupService backup)
+    public PrivacyService(TweakEngine engine, BackupService backup)
     {
+        _engine = engine;
         _backup = backup;
     }
 
@@ -137,48 +140,11 @@ public class PrivacyService
         },
     ];
 
-    public void ApplyTweak(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath))
-            throw new InvalidOperationException("Не задан путь реестра");
+    public void ApplyTweak(TweakItem tweak) => _engine.ApplyTweak(tweak);
 
-        if (tweak.RegistryPath.StartsWith("HKLM") && !Tweaks.TweakEngine.IsAdmin())
-            throw new UnauthorizedAccessException("Требуются права администратора для записи в HKLM");
+    public void RevertTweak(TweakItem tweak) => _engine.RevertTweak(tweak);
 
-        _backup.BackupRegistryValue(tweak.RegistryPath, tweak.RegistryKey!);
-
-        var (root, subPath) = ParsePath(tweak.RegistryPath);
-        using var key = root.CreateSubKey(subPath, true)
-            ?? throw new UnauthorizedAccessException($"Не удалось открыть ключ: {tweak.RegistryPath}");
-        key.SetValue(tweak.RegistryKey!, tweak.EnabledValue!, tweak.ValueKind);
-
-        if (!IsTweakApplied(tweak))
-            throw new InvalidOperationException("Значение не записалось — проверьте права или политику безопасности");
-    }
-
-    public void RevertTweak(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath) || tweak.DisabledValue == null)
-            throw new InvalidOperationException("Не задан путь реестра или значение по умолчанию");
-
-        var (root, subPath) = ParsePath(tweak.RegistryPath);
-        using var key = root.CreateSubKey(subPath, true)
-            ?? throw new UnauthorizedAccessException($"Не удалось открыть ключ: {tweak.RegistryPath}");
-        key.SetValue(tweak.RegistryKey!, tweak.DisabledValue, tweak.ValueKind);
-    }
-
-    public bool IsTweakApplied(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath)) return false;
-        try
-        {
-            var (root, subPath) = ParsePath(tweak.RegistryPath);
-            using var key = root.OpenSubKey(subPath, false);
-            var value = key?.GetValue(tweak.RegistryKey!);
-            return value?.ToString() == tweak.EnabledValue?.ToString();
-        }
-        catch { return false; }
-    }
+    public bool IsTweakApplied(TweakItem tweak) => _engine.IsTweakApplied(tweak);
 
     private const string HostsBlockStart = "# SonicBoost Telemetry Block";
     private const string HostsBlockEnd = "# End SonicBoost Block";
@@ -215,6 +181,10 @@ public class PrivacyService
             "settings-sandbox.data.microsoft.com",
         };
 
+        if (AreTelemetryHostsBlocked())
+            return;
+
+        var originalBytes = File.Exists(hostsPath) ? File.ReadAllBytes(hostsPath) : [];
         var existing = File.Exists(hostsPath) ? File.ReadAllLines(hostsPath).ToList() : [];
         var withoutOurBlock = StripOurBlock(existing);
 
@@ -222,8 +192,9 @@ public class PrivacyService
         block.AddRange(telemetryHosts.Select(h => $"0.0.0.0 {h}"));
         block.Add(HostsBlockEnd);
 
-        BackupHostsFile(hostsPath);
-        File.WriteAllLines(hostsPath, withoutOurBlock.Concat(block));
+        var appliedBytes = new UTF8Encoding(false).GetBytes(string.Join(Environment.NewLine, withoutOurBlock.Concat(block)) + Environment.NewLine);
+        _backup.PrepareHostsChange(hostsPath, originalBytes, appliedBytes);
+        File.WriteAllBytes(hostsPath, appliedBytes);
     }
 
     /// <summary>Убирает блок SonicBoost из hosts, не трогая чужие записи.</summary>
@@ -232,11 +203,27 @@ public class PrivacyService
         var hostsPath = HostsPath;
         if (!File.Exists(hostsPath)) return false;
 
+        if (_backup.HasHostsBackup)
+        {
+            var result = _backup.RevertHosts();
+            return result.Status switch
+            {
+                RestoreStatus.Restored or RestoreStatus.AlreadyOriginal => true,
+                RestoreStatus.NoBackup => LegacyUnblock(hostsPath),
+                RestoreStatus.Conflict => throw new BackupConflictException(result.Message),
+                _ => throw new InvalidOperationException(result.Message)
+            };
+        }
+
+        return LegacyUnblock(hostsPath);
+    }
+
+    private static bool LegacyUnblock(string hostsPath)
+    {
         var existing = File.ReadAllLines(hostsPath).ToList();
         var cleaned = StripOurBlock(existing);
         if (cleaned.Count == existing.Count) return false;
 
-        BackupHostsFile(hostsPath);
         File.WriteAllLines(hostsPath, cleaned);
         return true;
     }
@@ -273,31 +260,4 @@ public class PrivacyService
         return result;
     }
 
-    private static void BackupHostsFile(string hostsPath)
-    {
-        try
-        {
-            if (!File.Exists(hostsPath)) return;
-
-            var dir = Path.Combine(
-                Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                "SonicBoost", "Backups");
-            Directory.CreateDirectory(dir);
-            File.Copy(hostsPath, Path.Combine(dir, $"hosts_{DateTime.Now:yyyyMMdd_HHmmss}.bak"), true);
-        }
-        catch
-        {
-            // Не смогли сохранить копию — сама правка hosts всё равно обратима
-            // через UnblockTelemetryHosts, блок помечен маркерами.
-        }
-    }
-
-    private static (RegistryKey root, string subPath) ParsePath(string path)
-    {
-        if (path.StartsWith("HKLM\\"))
-            return (Registry.LocalMachine, path[5..]);
-        if (path.StartsWith("HKCU\\"))
-            return (Registry.CurrentUser, path[5..]);
-        throw new ArgumentException($"Unsupported path: {path}");
-    }
 }

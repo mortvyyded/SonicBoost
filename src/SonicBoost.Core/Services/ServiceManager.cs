@@ -1,7 +1,7 @@
 using SonicBoost.Core.Backup;
+using SonicBoost.Core.Infrastructure;
 using SonicBoost.Core.Tweaks;
 using SonicBoost.Core.Tweaks.Models;
-using System.Diagnostics;
 using System.Globalization;
 using System.Runtime.Versioning;
 using System.ServiceProcess;
@@ -49,10 +49,16 @@ public class ServiceManager
         if (!TweakEngine.IsAdmin())
             throw new UnauthorizedAccessException("Требуются права администратора для управления службами");
 
-        _backup.BackupServiceState(item.ServiceName, item.StartupType);
-        var (exitCode, output) = RunScWithOutput($"config \"{item.ServiceName}\" start= disabled");
-        if (exitCode != 0)
-            throw new InvalidOperationException($"sc.exe вернул код {exitCode}: {output}");
+        string currentStartup;
+        using (var current = new ServiceController(item.ServiceName))
+        {
+            current.Refresh();
+            currentStartup = current.StartType.ToString();
+        }
+        _backup.PrepareServiceChange(item.ServiceName, currentStartup, ServiceStartMode.Disabled.ToString());
+        var result = RunSc("config", item.ServiceName, "start=", "disabled").GetAwaiter().GetResult();
+        if (!result.Succeeded)
+            throw new InvalidOperationException($"sc.exe не изменил тип запуска (код {result.ExitCode}, таймаут: {result.TimedOut}): {result.CombinedOutput.Trim()}");
 
         StopService(item.ServiceName);
 
@@ -72,11 +78,22 @@ public class ServiceManager
         if (!TweakEngine.IsAdmin())
             throw new UnauthorizedAccessException("Требуются права администратора для управления службами");
 
-        var mode = startMode ?? BackupService.ToScStartMode(_backup.GetOriginalStartupType(item.ServiceName));
+        if (startMode is not null)
+            throw new ArgumentException("Ручное указание типа запуска отключено: возвращается только сохранённое исходное состояние.", nameof(startMode));
 
-        var (exitCode, output) = RunScWithOutput($"config \"{item.ServiceName}\" start= {mode}");
-        if (exitCode != 0)
-            throw new InvalidOperationException($"sc.exe вернул код {exitCode}: {output}");
+        var result = _backup.RevertService(item.ServiceName);
+        switch (result.Status)
+        {
+            case RestoreStatus.Restored:
+            case RestoreStatus.AlreadyOriginal:
+                return;
+            case RestoreStatus.NoBackup:
+                throw new InvalidOperationException("Исходный тип запуска этой службы неизвестен — SonicBoost не угадывает его и не включает службу.");
+            case RestoreStatus.Conflict:
+                throw new BackupConflictException(result.Message);
+            default:
+                throw new InvalidOperationException(result.Message);
+        }
     }
 
     /// <summary>Знаем ли мы исходный тип запуска — чтобы честно сказать об этом в UI.</summary>
@@ -85,7 +102,7 @@ public class ServiceManager
 
     public void StopService(string name)
     {
-        RunScWithOutput($"stop \"{name}\"");
+        RunSc("stop", name).GetAwaiter().GetResult();
     }
 
     private static Encoding GetOemEncoding()
@@ -98,27 +115,8 @@ public class ServiceManager
         catch { return Encoding.GetEncoding(866); }
     }
 
-    private static (int exitCode, string output) RunScWithOutput(string args)
-    {
-        var encoding = GetOemEncoding();
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = "sc.exe",
-            Arguments = args,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = encoding,
-            StandardErrorEncoding = encoding
-        };
-        process.Start();
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit(5000);
-        return (process.ExitCode, string.IsNullOrEmpty(stdout) ? stderr : stdout);
-    }
+    private static Task<ProcessResult> RunSc(params string[] args)
+        => ProcessRunner.RunAsync("sc.exe", args, TimeSpan.FromSeconds(10), GetOemEncoding());
 
     private static List<ServiceItem> GetServiceDefinitions() =>
     [

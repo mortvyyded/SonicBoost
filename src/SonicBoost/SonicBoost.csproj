@@ -2,11 +2,12 @@
 
   <PropertyGroup>
     <OutputType>WinExe</OutputType>
-    <TargetFramework>net8.0-windows</TargetFramework>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <Version>1.3.0</Version>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <UseWPF>true</UseWPF>
-    <!-- <ApplicationIcon>Assets\icon.ico</ApplicationIcon> -->
+    <ApplicationIcon>..\..\assets\icon.ico</ApplicationIcon>
     <AssemblyName>SonicBoost</AssemblyName>
     <RootNamespace>SonicBoost</RootNamespace>
     <ApplicationManifest>app.manifest</ApplicationManifest>

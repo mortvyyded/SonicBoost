@@ -10,8 +10,8 @@ public static class TweakDefinitions
         new()
         {
             Id = "disable_game_bar",
-            Name = "Отключить игровую панель",
-            Description = "Отключает оверлей Xbox Game Bar, потребляющий ресурсы в играх",
+            Name = "Отключить запись через Xbox Game Bar",
+            Description = "Запрещает захват и запись через Game Bar (AppCaptureEnabled=0). Сам интерфейс панели может оставаться доступен по Win+G.",
             Category = "Игры",
             Risk = TweakRisk.Safe,
             RegistryPath = @"HKCU\SOFTWARE\Microsoft\Windows\CurrentVersion\GameDVR",
@@ -37,7 +37,7 @@ public static class TweakDefinitions
         {
             Id = "disable_fullscreen_optimizations",
             Name = "Отключить оптимизацию полноэкранного режима",
-            Description = "Глобально отключает оптимизации, которые могут вызывать задержку ввода",
+            Description = "Переключает режим оптимизации полноэкранного режима для совместимости. Эффект зависит от игры; может потребоваться перезапуск игры.",
             Category = "Игры",
             Risk = TweakRisk.Safe,
             RegistryPath = @"HKCU\System\GameConfigStore",
@@ -50,7 +50,7 @@ public static class TweakDefinitions
         {
             Id = "hardware_gpu_scheduling",
             Name = "Аппаратное планирование GPU",
-            Description = "Включает HAGS для снижения задержки (требуется перезагрузка)",
+            Description = "Включает аппаратное планирование GPU (HAGS). На части систем снижает задержку, на части — ухудшает; сравните до/после. Требуется перезагрузка.",
             Category = "Игры",
             Risk = TweakRisk.Moderate,
             RegistryPath = @"HKLM\SYSTEM\CurrentControlSet\Control\GraphicsDrivers",
@@ -89,7 +89,7 @@ public static class TweakDefinitions
         {
             Id = "disable_visual_effects",
             Name = "Отключить визуальные эффекты",
-            Description = "Включает режим наилучшей производительности, освобождая ресурсы GPU/CPU",
+            Description = "Устанавливает VisualFXSetting=2 (наилучшее быстродействие). Часть визуальных эффектов применится после повторного входа в систему.",
             Category = "Производительность",
             Risk = TweakRisk.Safe,
             RegistryPath = @"HKCU\Software\Microsoft\Windows\CurrentVersion\Explorer\VisualEffects",
@@ -169,7 +169,7 @@ public static class TweakDefinitions
             Name = "Высокий приоритет GPU для игр",
             Description = "Устанавливает высокий приоритет GPU для активных приложений",
             Category = "Игры",
-            Risk = TweakRisk.Moderate,
+            Risk = TweakRisk.Advanced,
             RegistryPath = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games",
             RegistryKey = "GPU Priority",
             EnabledValue = 8,
@@ -180,9 +180,9 @@ public static class TweakDefinitions
         {
             Id = "cpu_priority_games",
             Name = "Высокий приоритет CPU для игр",
-            Description = "Устанавливает высокий приоритет планировщика для игровых процессов",
+            Description = "Изменяет параметр MMCSS Priority для задач Games. Это не приоритет процесса в диспетчере задач; эффект зависит от игры.",
             Category = "Игры",
-            Risk = TweakRisk.Moderate,
+            Risk = TweakRisk.Advanced,
             RegistryPath = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile\Tasks\Games",
             RegistryKey = "Priority",
             EnabledValue = 6,
@@ -206,7 +206,7 @@ public static class TweakDefinitions
         {
             Id = "network_throttling",
             Name = "Отключить сетевой троттлинг",
-            Description = "Убирает задержку 10 мс для игр и мультимедиа",
+            Description = "Устанавливает NetworkThrottlingIndex=0xFFFFFFFF, отключая ограничение MMCSS примерно в 100 пакетов/с для мультимедиа-приложений. Windows может ограничивать это значение на новых сборках.",
             Category = "Сеть",
             Risk = TweakRisk.Safe,
             RegistryPath = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile",
@@ -219,39 +219,13 @@ public static class TweakDefinitions
         {
             Id = "high_timer_resolution",
             Name = "Высокое разрешение таймера",
-            Description = "Включает высокое разрешение таймера для плавного кадрообразования",
+            Description = "Глобально запрашивает высокое разрешение системного таймера. Может повысить энергопотребление; выигрыш зависит от игры. Требуется перезагрузка.",
             Category = "Игры",
             Risk = TweakRisk.Advanced,
             RegistryPath = @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\kernel",
             RegistryKey = "GlobalTimerResolutionRequests",
             EnabledValue = 1,
             DisabledValue = 0,
-            ValueKind = RegistryValueKind.DWord
-        },
-        new()
-        {
-            Id = "disable_prefetch",
-            Name = "Отключить Prefetch",
-            Description = "Отключает Prefetch на SSD для уменьшения записи на диск",
-            Category = "Производительность",
-            Risk = TweakRisk.Moderate,
-            RegistryPath = @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management\PrefetchParameters",
-            RegistryKey = "EnablePrefetcher",
-            EnabledValue = 0,
-            DisabledValue = 3,
-            ValueKind = RegistryValueKind.DWord
-        },
-        new()
-        {
-            Id = "disable_superfetch",
-            Name = "Отключить SysMain / Superfetch",
-            Description = "Предзагрузка приложений в память — бесполезна на SSD и тратит ресурсы",
-            Category = "Производительность",
-            Risk = TweakRisk.Safe,
-            RegistryPath = @"HKLM\SYSTEM\CurrentControlSet\Services\SysMain",
-            RegistryKey = "Start",
-            EnabledValue = 4,
-            DisabledValue = 2,
             ValueKind = RegistryValueKind.DWord
         },
         new()
@@ -334,37 +308,11 @@ public static class TweakDefinitions
         },
         new()
         {
-            Id = "large_system_cache",
-            Name = "Увеличить системный кэш",
-            Description = "Выделяет больше ОЗУ под кэш файловой системы для ускорения загрузки",
-            Category = "Производительность",
-            Risk = TweakRisk.Moderate,
-            RegistryPath = @"HKLM\SYSTEM\CurrentControlSet\Control\Session Manager\Memory Management",
-            RegistryKey = "LargeSystemCache",
-            EnabledValue = 1,
-            DisabledValue = 0,
-            ValueKind = RegistryValueKind.DWord
-        },
-        new()
-        {
-            Id = "disable_xbox_game_monitoring",
-            Name = "Отключить мониторинг Xbox Game Monitoring",
-            Description = "Отключает службу мониторинга Xbox, потребляющую ресурсы",
-            Category = "Игры",
-            Risk = TweakRisk.Safe,
-            RegistryPath = @"HKLM\SYSTEM\CurrentControlSet\Services\xbgm",
-            RegistryKey = "Start",
-            EnabledValue = 4,
-            DisabledValue = 3,
-            ValueKind = RegistryValueKind.DWord
-        },
-        new()
-        {
             Id = "multimedia_scheduling",
             Name = "Приоритет мультимедийных задач",
-            Description = "Выделяет 100% приоритета планировщика для мультимедиа и игр",
+            Description = "Уменьшает долю процессорного времени, резервируемую MMCSS для фоновых задач. Значение 0 — агрессивная настройка; при проблемах со звуком верните твик.",
             Category = "Игры",
-            Risk = TweakRisk.Safe,
+            Risk = TweakRisk.Advanced,
             RegistryPath = @"HKLM\SOFTWARE\Microsoft\Windows NT\CurrentVersion\Multimedia\SystemProfile",
             RegistryKey = "SystemResponsiveness",
             EnabledValue = 0,

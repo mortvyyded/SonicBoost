@@ -1,10 +1,13 @@
 using Microsoft.Win32;
 using SonicBoost.Core.Backup;
+using SonicBoost.Core.Infrastructure;
 using SonicBoost.Core.Tweaks;
 using SonicBoost.Core.Tweaks.Models;
 using System.Diagnostics;
+using System.Net;
 using System.Net.NetworkInformation;
 using System.Runtime.Versioning;
+using System.Text;
 
 namespace SonicBoost.Core.Network;
 
@@ -12,9 +15,11 @@ namespace SonicBoost.Core.Network;
 public class NetworkOptimizer
 {
     private readonly BackupService _backup;
+    private readonly TweakEngine _engine;
 
-    public NetworkOptimizer(BackupService backup)
+    public NetworkOptimizer(TweakEngine engine, BackupService backup)
     {
+        _engine = engine;
         _backup = backup;
     }
 
@@ -74,67 +79,72 @@ public class NetworkOptimizer
         },
     ];
 
-    public void ApplyTweak(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath))
-            throw new InvalidOperationException("Не задан путь реестра");
+    public void ApplyTweak(TweakItem tweak) => _engine.ApplyTweak(tweak);
 
-        if (tweak.RegistryPath.StartsWith("HKLM") && !TweakEngine.IsAdmin())
-            throw new UnauthorizedAccessException("Требуются права администратора для записи в HKLM");
-
-        _backup.BackupRegistryValue(tweak.RegistryPath, tweak.RegistryKey!);
-
-        var (root, subPath) = ParsePath(tweak.RegistryPath);
-        using var key = root.CreateSubKey(subPath, true)
-            ?? throw new UnauthorizedAccessException($"Не удалось открыть ключ: {tweak.RegistryPath}");
-        key.SetValue(tweak.RegistryKey!, tweak.EnabledValue!, tweak.ValueKind);
-
-        if (!IsTweakApplied(tweak))
-            throw new InvalidOperationException("Значение не записалось — проверьте права или политику безопасности");
-    }
-
-    public void RevertTweak(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath) || tweak.DisabledValue == null)
-            throw new InvalidOperationException("Не задан путь реестра или значение по умолчанию");
-
-        var (root, subPath) = ParsePath(tweak.RegistryPath);
-        using var key = root.CreateSubKey(subPath, true)
-            ?? throw new UnauthorizedAccessException($"Не удалось открыть ключ: {tweak.RegistryPath}");
-        key.SetValue(tweak.RegistryKey!, tweak.DisabledValue, tweak.ValueKind);
-    }
+    public void RevertTweak(TweakItem tweak) => _engine.RevertTweak(tweak);
 
     public (bool success, string output) SetDns(string primary, string secondary)
     {
         var results = new List<string>();
+        if (!IPAddress.TryParse(primary, out _) || !IPAddress.TryParse(secondary, out _))
+            return (false, "Некорректный IP-адрес DNS-сервера");
+
+        var interfaces = NetworkInterface.GetAllNetworkInterfaces()
+            .Where(IsPhysicalInternetAdapter)
+            .ToList();
+        if (interfaces.Count == 0)
+            return (false, "Не найдено активных физических интерфейсов с шлюзом (VPN- и loopback-адаптеры не изменяются)");
+
+        var allOk = true;
+        foreach (var ni in interfaces)
+        {
+            var name = ni.Name;
+            var regPath = $@"HKLM\SYSTEM\CurrentControlSet\Services\Tcpip\Parameters\Interfaces\{ni.Id}";
+            try
+            {
+                _backup.BackupRegistryValue(regPath, "NameServer", Microsoft.Win32.RegistryValueKind.String, primary);
+                var r1 = RunNetsh("interface", "ip", "set", "dns", $"name={name}", "static", primary).GetAwaiter().GetResult();
+                var r2 = RunNetsh("interface", "ip", "add", "dns", $"name={name}", secondary, "index=2").GetAwaiter().GetResult();
+                _backup.RefreshRegistryAppliedValue(regPath, "NameServer");
+
+                var ok = r1.Succeeded && r2.Succeeded;
+                allOk &= ok;
+                results.Add($"{name}: {(ok ? "OK" : $"ошибка netsh {r1.ExitCode}/{r2.ExitCode}")}");
+            }
+            catch (Exception ex)
+            {
+                allOk = false;
+                results.Add($"{name}: {ex.Message}");
+            }
+        }
+        return (allOk, string.Join("; ", results));
+    }
+
+    private static bool IsPhysicalInternetAdapter(NetworkInterface ni)
+    {
+        if (ni.OperationalStatus != OperationalStatus.Up ||
+            ni.NetworkInterfaceType is NetworkInterfaceType.Loopback or NetworkInterfaceType.Tunnel or NetworkInterfaceType.Unknown)
+            return false;
         try
         {
-            var interfaces = NetworkInterface.GetAllNetworkInterfaces()
-                .Where(n => n.OperationalStatus == OperationalStatus.Up
-                    && n.NetworkInterfaceType != NetworkInterfaceType.Loopback)
-                .ToList();
-
-            if (interfaces.Count == 0)
-                return (false, "Нет активных сетевых интерфейсов");
-
-            foreach (var ni in interfaces)
-            {
-                var name = ni.Name;
-                var r1 = RunNetsh($"interface ip set dns \"{name}\" static {primary}");
-                var r2 = RunNetsh($"interface ip add dns \"{name}\" {secondary} index=2");
-                results.Add($"{name}: {r1.output.Trim()} / {r2.output.Trim()}");
-            }
-            return (true, string.Join("; ", results));
+            var properties = ni.GetIPProperties();
+            var hasIPv4 = properties.UnicastAddresses.Any(a => a.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+            var hasGateway = properties.GatewayAddresses.Any(g => g.Address.AddressFamily == System.Net.Sockets.AddressFamily.InterNetwork);
+            return hasIPv4 && hasGateway;
         }
-        catch (Exception ex)
+        catch
         {
-            return (false, ex.Message);
+            return false;
         }
     }
 
     public void SetAutoTuningLevel(string level = "normal")
     {
-        RunNetsh($"interface tcp set global autotuninglevel={level}");
+        if (level is not ("normal" or "disabled" or "restricted" or "highlyrestricted" or "experimental"))
+            throw new ArgumentException($"Недопустимый уровень автонастройки TCP: {level}", nameof(level));
+        var result = RunNetsh("interface", "tcp", "set", "global", $"autotuninglevel={level}").GetAwaiter().GetResult();
+        if (!result.Succeeded)
+            throw new InvalidOperationException($"netsh не применил автонастройку TCP (код {result.ExitCode}).");
     }
 
     private static System.Text.Encoding GetOemEncoding()
@@ -148,45 +158,10 @@ public class NetworkOptimizer
         catch { return System.Text.Encoding.GetEncoding(866); }
     }
 
-    private static (int exitCode, string output) RunNetsh(string args)
+    private static Task<ProcessResult> RunNetsh(params string[] args)
     {
-        var encoding = GetOemEncoding();
-        using var process = new Process();
-        process.StartInfo = new ProcessStartInfo
-        {
-            FileName = "netsh",
-            Arguments = args,
-            UseShellExecute = false,
-            CreateNoWindow = true,
-            RedirectStandardOutput = true,
-            RedirectStandardError = true,
-            StandardOutputEncoding = encoding,
-            StandardErrorEncoding = encoding
-        };
-        process.Start();
-        var stdout = process.StandardOutput.ReadToEnd();
-        var stderr = process.StandardError.ReadToEnd();
-        process.WaitForExit(5000);
-        return (process.ExitCode, string.IsNullOrEmpty(stdout) ? stderr : stdout);
+        return ProcessRunner.RunAsync("netsh.exe", args, TimeSpan.FromSeconds(10), GetOemEncoding());
     }
 
-    public bool IsTweakApplied(TweakItem tweak)
-    {
-        if (string.IsNullOrEmpty(tweak.RegistryPath)) return false;
-        try
-        {
-            var (root, subPath) = ParsePath(tweak.RegistryPath);
-            using var key = root.OpenSubKey(subPath, false);
-            var val = key?.GetValue(tweak.RegistryKey!);
-            return val?.ToString() == tweak.EnabledValue?.ToString();
-        }
-        catch { return false; }
-    }
-
-    private static (RegistryKey root, string subPath) ParsePath(string path)
-    {
-        if (path.StartsWith("HKLM\\")) return (Registry.LocalMachine, path[5..]);
-        if (path.StartsWith("HKCU\\")) return (Registry.CurrentUser, path[5..]);
-        throw new ArgumentException($"Unsupported path: {path}");
-    }
+    public bool IsTweakApplied(TweakItem tweak) => _engine.IsTweakApplied(tweak);
 }

@@ -1,29 +1,53 @@
-name: Build & Release
+name: Build, Test & Release
 
 on:
   push:
-    branches: [ main ]
+    branches: [ main, feature/modernization ]
     tags: [ 'v*' ]
   pull_request:
     branches: [ main ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sonicboost-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
 
 jobs:
-  build:
+  test:
     runs-on: windows-latest
-    
     steps:
     - uses: actions/checkout@v4
 
-    - name: Setup .NET 8
+    - name: Setup .NET 10
       uses: actions/setup-dotnet@v4
       with:
-        dotnet-version: 8.0.x
+        dotnet-version: '10.0.x'
 
     - name: Restore
-      run: dotnet restore
+      run: dotnet restore SonicBoost.sln
 
     - name: Build
-      run: dotnet build --configuration Release --no-restore
+      run: dotnet build SonicBoost.sln --configuration Release --no-restore
+
+    - name: Run tests
+      run: dotnet run --project tests/SonicBoost.Tests/SonicBoost.Tests.csproj --configuration Release --no-build
+
+  build:
+    needs: test
+    runs-on: windows-latest
+    steps:
+    - uses: actions/checkout@v4
+
+    - name: Setup .NET 10
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '10.0.x'
+
+    - name: Restore
+      run: dotnet restore src/SonicBoost/SonicBoost.csproj
 
     - name: Publish single-file EXE
       run: |
@@ -31,22 +55,54 @@ jobs:
           -c Release `
           -r win-x64 `
           --self-contained true `
-          -p:PublishSingleFile=true `
-          -p:IncludeNativeLibrariesForSelfExtract=true `
-          -p:EnableCompressionInSingleFile=true `
+          --no-restore `
           -o publish
+
+    - name: Optional code signing
+      shell: pwsh
+      env:
+        SIGNING_PFX_BASE64: ${{ secrets.SIGNING_PFX_BASE64 }}
+        SIGNING_PFX_PASSWORD: ${{ secrets.SIGNING_PFX_PASSWORD }}
+      run: |
+        if ([string]::IsNullOrWhiteSpace($env:SIGNING_PFX_BASE64)) {
+          Write-Host 'Signing skipped: SIGNING_PFX_BASE64 secret is not configured.'
+          exit 0
+        }
+        if ([string]::IsNullOrWhiteSpace($env:SIGNING_PFX_PASSWORD)) {
+          throw 'SIGNING_PFX_PASSWORD is required when SIGNING_PFX_BASE64 is configured.'
+        }
+        $pfxPath = Join-Path $env:RUNNER_TEMP 'sonicboost-signing.pfx'
+        try {
+          [IO.File]::WriteAllBytes($pfxPath, [Convert]::FromBase64String($env:SIGNING_PFX_BASE64))
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\x64\signtool.exe" |
+            Sort-Object FullName -Descending | Select-Object -First 1 -ExpandProperty FullName
+          if (-not $signtool) { throw 'signtool.exe was not found in the Windows SDK.' }
+          & $signtool sign /fd SHA256 /f $pfxPath /p $env:SIGNING_PFX_PASSWORD /tr 'http://timestamp.digicert.com' /td SHA256 'publish\SonicBoost.exe'
+          if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+        } finally {
+          Remove-Item $pfxPath -Force -ErrorAction SilentlyContinue
+        }
+
+    - name: Create SHA-256 checksum
+      shell: pwsh
+      run: |
+        $hash = (Get-FileHash 'publish/SonicBoost.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
+        "$hash  SonicBoost.exe" | Set-Content -Path 'publish/SHA256SUMS.txt' -Encoding ascii
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
       with:
         name: SonicBoost-win-x64
-        path: publish/SonicBoost.exe
+        if-no-files-found: error
+        path: |
+          publish/SonicBoost.exe
+          publish/SHA256SUMS.txt
 
   release:
     needs: build
     runs-on: ubuntu-latest
     if: startsWith(github.ref, 'refs/tags/v')
-    
+
     permissions:
       contents: write
 
@@ -56,14 +112,19 @@ jobs:
       with:
         name: SonicBoost-win-x64
 
+    - name: Verify checksum
+      run: sha256sum -c SHA256SUMS.txt
+
     - name: Create Release
       uses: softprops/action-gh-release@v2
       with:
-        files: SonicBoost.exe
+        files: |
+          SonicBoost.exe
+          SHA256SUMS.txt
         generate_release_notes: true
         body: |
           ## SonicBoost ${{ github.ref_name }}
-          
-          Скачайте `SonicBoost.exe` и запустите от имени администратора.
-          
+
+          Скачайте `SonicBoost.exe`, проверьте файл по `SHA256SUMS.txt` и запустите от имени администратора.
+
           **Что нового:** см. автоматические заметки ниже.

@@ -9,35 +9,6 @@
     <ScrollViewer VerticalScrollBarVisibility="Auto" Padding="40,28">
         <StackPanel MaxWidth="920">
 
-            <!-- RoseVPN Banner -->
-            <Border
-                CornerRadius="14"
-                Padding="28,20"
-                Margin="0,0,0,28"
-                Cursor="Hand"
-                MouseLeftButtonUp="SonicVpnBanner_Click">
-                <Border.Background>
-                    <LinearGradientBrush StartPoint="0,0" EndPoint="1,0">
-                        <GradientStop Color="#1A237E" Offset="0" />
-                        <GradientStop Color="#00695C" Offset="1" />
-                    </LinearGradientBrush>
-                </Border.Background>
-                <Border.Effect>
-                    <DropShadowEffect BlurRadius="20" ShadowDepth="0" Opacity="0.25" Color="#1E90FF" />
-                </Border.Effect>
-                <Grid>
-                    <Grid.ColumnDefinitions>
-                        <ColumnDefinition Width="*" />
-                        <ColumnDefinition Width="Auto" />
-                    </Grid.ColumnDefinitions>
-                    <StackPanel VerticalAlignment="Center">
-                        <TextBlock Text="RoseVPN" FontSize="22" FontWeight="Bold" Foreground="#00E5FF" />
-                        <TextBlock Text="Защита соединения и низкий пинг. Подключение через Telegram-бота @rosevpnru_bot" FontSize="13" Foreground="#B0BEC5" Margin="0,6,0,0" TextWrapping="Wrap" />
-                    </StackPanel>
-                    <ui:Button Grid.Column="1" Content="Перейти в Telegram" Appearance="Primary" VerticalAlignment="Center" Click="SonicVpnButton_Click" />
-                </Grid>
-            </Border>
-
             <!-- Optimization Score -->
             <ui:CardControl Margin="0,0,0,20" Padding="24,20">
                 <ui:CardControl.Header>

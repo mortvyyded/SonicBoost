@@ -18,7 +18,7 @@
                 <TextBlock Text="Игровые твики" FontSize="22" FontWeight="Bold" Foreground="#E8ECF2" />
                 <TextBlock Text="Оптимизация Windows для максимальной производительности в играх" FontSize="13" Foreground="#9EA7B8" Margin="0,6,0,0" />
             </StackPanel>
-            <ui:Button Content="Применить все" Appearance="Primary" HorizontalAlignment="Right" Command="{Binding ApplyAllCommand}" />
+            <ui:Button Content="Применить рекомендуемые" Appearance="Primary" HorizontalAlignment="Right" Command="{Binding ApplyAllCommand}" />
         </DockPanel>
 
         <!-- Status Bar -->

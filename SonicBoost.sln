@@ -9,26 +9,63 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SonicBoost", "src\SonicBoos
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SonicBoost.Core", "src\SonicBoost.Core\SonicBoost.Core.csproj", "{45109A00-FAAA-4313-8788-D66DB5560278}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "tests", "tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SonicBoost.Tests", "tests\SonicBoost.Tests\SonicBoost.Tests.csproj", "{66C9944B-2094-482B-8EFD-5CF698D342CD}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
+		Debug|x64 = Debug|x64
+		Debug|x86 = Debug|x86
 		Release|Any CPU = Release|Any CPU
-	EndGlobalSection
-	GlobalSection(SolutionProperties) = preSolution
-		HideSolutionNode = FALSE
+		Release|x64 = Release|x64
+		Release|x86 = Release|x86
 	EndGlobalSection
 	GlobalSection(ProjectConfigurationPlatforms) = postSolution
 		{BBE72690-0B42-451E-A583-450070DBD0CC}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{BBE72690-0B42-451E-A583-450070DBD0CC}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Debug|x64.Build.0 = Debug|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Debug|x86.Build.0 = Debug|Any CPU
 		{BBE72690-0B42-451E-A583-450070DBD0CC}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{BBE72690-0B42-451E-A583-450070DBD0CC}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Release|x64.ActiveCfg = Release|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Release|x64.Build.0 = Release|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Release|x86.ActiveCfg = Release|Any CPU
+		{BBE72690-0B42-451E-A583-450070DBD0CC}.Release|x86.Build.0 = Release|Any CPU
 		{45109A00-FAAA-4313-8788-D66DB5560278}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{45109A00-FAAA-4313-8788-D66DB5560278}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Debug|x64.Build.0 = Debug|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Debug|x86.Build.0 = Debug|Any CPU
 		{45109A00-FAAA-4313-8788-D66DB5560278}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{45109A00-FAAA-4313-8788-D66DB5560278}.Release|Any CPU.Build.0 = Release|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Release|x64.ActiveCfg = Release|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Release|x64.Build.0 = Release|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Release|x86.ActiveCfg = Release|Any CPU
+		{45109A00-FAAA-4313-8788-D66DB5560278}.Release|x86.Build.0 = Release|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Debug|x64.Build.0 = Debug|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Debug|x86.Build.0 = Debug|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Release|Any CPU.Build.0 = Release|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Release|x64.ActiveCfg = Release|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Release|x64.Build.0 = Release|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Release|x86.ActiveCfg = Release|Any CPU
+		{66C9944B-2094-482B-8EFD-5CF698D342CD}.Release|x86.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(SolutionProperties) = preSolution
+		HideSolutionNode = FALSE
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{BBE72690-0B42-451E-A583-450070DBD0CC} = {2F9CEB2B-7FEB-4868-BFB2-8CD70F9EF3C4}
 		{45109A00-FAAA-4313-8788-D66DB5560278} = {2F9CEB2B-7FEB-4868-BFB2-8CD70F9EF3C4}
+		{66C9944B-2094-482B-8EFD-5CF698D342CD} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 EndGlobal

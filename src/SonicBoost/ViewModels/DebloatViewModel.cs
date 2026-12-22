@@ -50,6 +50,16 @@ public partial class DebloatViewModel : ObservableObject
             return;
         }
 
+        var names = string.Join("\n", selected.Select(a => "• " + a.DisplayName));
+        var confirm = System.Windows.MessageBox.Show(
+            $"Удалить выбранные приложения?\n\n{names}\n\nПриложения будут удалены для всех пользователей этого компьютера. SonicBoost не умеет откатывать удаление приложений; их можно попробовать установить заново из Microsoft Store.",
+            "SonicBoost — подтверждение удаления",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Warning,
+            System.Windows.MessageBoxResult.No);
+        if (confirm != System.Windows.MessageBoxResult.Yes)
+            return;
+
         IsLoading = true;
         IsError = false;
         int removed = 0;
@@ -60,12 +70,12 @@ public partial class DebloatViewModel : ObservableObject
             StatusMessage = $"Удаление {app.DisplayName}...";
             try
             {
-                var success = await Task.Run(() => _debloat.RemoveApp(app.PackageName));
+                var success = await _debloat.RemoveAppAsync(app.PackageName);
                 if (success)
                 {
                     removed++;
                     _log.Info($"Удалено: {app.DisplayName}");
-                    System.Windows.Application.Current.Dispatcher.Invoke(() => Apps.Remove(app));
+                    Apps.Remove(app);
                 }
                 else
                 {
@@ -96,15 +106,23 @@ public partial class DebloatViewModel : ObservableObject
     [RelayCommand]
     private async Task CleanTempFilesAsync()
     {
+        var confirm = System.Windows.MessageBox.Show(
+            "Очистить временные файлы пользователя и Windows?\n\nSonicBoost удалит только доступные файлы из папок Temp. Занятые системой файлы будут пропущены. Это действие необратимо и не является гарантией освобождения определённого объёма.",
+            "SonicBoost — очистка Temp",
+            System.Windows.MessageBoxButton.YesNo,
+            System.Windows.MessageBoxImage.Question,
+            System.Windows.MessageBoxResult.No);
+        if (confirm != System.Windows.MessageBoxResult.Yes)
+            return;
+
         IsLoading = true;
         IsError = false;
         StatusMessage = "Очистка временных файлов...";
 
         try
         {
-            var freed = await Task.Run(() => _debloat.CleanTempFiles());
-            var freedMb = freed / 1024 / 1024;
-            TempCleanResult = $"✓ Освобождено места на диске: {freedMb} МБ";
+            var result = await Task.Run(() => _debloat.CleanTempFiles());
+            TempCleanResult = $"✓ Освобождено: {result.FreedMegabytes:F1} МБ · удалено файлов: {result.DeletedFiles} · пропущено занятых: {result.SkippedFiles}";
             StatusMessage = TempCleanResult;
             _log.Info(StatusMessage);
         }

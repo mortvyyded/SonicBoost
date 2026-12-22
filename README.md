@@ -25,15 +25,15 @@
 
 ### Оптимизация Windows для игр в один клик
 
-[![Build](https://github.com/by-sonic/SonicBoost/actions/workflows/build-release.yml/badge.svg)](https://github.com/by-sonic/SonicBoost/actions)
-[![Release](https://img.shields.io/github/v/release/by-sonic/SonicBoost?color=1e90ff&label=Скачать)](https://github.com/by-sonic/SonicBoost/releases/latest)
-[![License](https://img.shields.io/github/license/by-sonic/SonicBoost?color=00d4aa)](LICENSE)
-[![Stars](https://img.shields.io/github/stars/by-sonic/SonicBoost?style=social)](https://github.com/by-sonic/SonicBoost)
+[![Build](https://github.com/mortvyyded/SonicBoost/actions/workflows/build-release.yml/badge.svg)](https://github.com/mortvyyded/SonicBoost/actions)
+[![Release](https://img.shields.io/github/v/release/mortvyyded/SonicBoost?color=1e90ff&label=Скачать)](https://github.com/mortvyyded/SonicBoost/releases/latest)
+[![License](https://img.shields.io/github/license/mortvyyded/SonicBoost?color=00d4aa)](LICENSE)
+[![Stars](https://img.shields.io/github/stars/mortvyyded/SonicBoost?style=social)](https://github.com/mortvyyded/SonicBoost)
 
 **SonicBoost** — бесплатная утилита с открытым исходным кодом для тонкой настройки Windows 10/11 под игры.  
-28+ твиков реестра, управление службами, очистка телеметрии, оптимизация сети — всё с красивым UI и обратной связью.
+Это форк [by-sonic/SonicBoost](https://github.com/by-sonic/SonicBoost) с веткой модернизации 1.3.0: исправленный откат и бэкапы, .NET 10, тесты, игровые профили и обратимый игровой режим.
 
-[Скачать .exe](https://github.com/by-sonic/SonicBoost/releases/latest) · [Статья на Хабре](#) · [RoseVPN](https://t.me/rosevpnru_bot)
+[Скачать .exe](https://github.com/mortvyyded/SonicBoost/releases/latest) · [Исходники форка](https://github.com/mortvyyded/SonicBoost) · [RoseVPN](https://t.me/rosevpnru_bot)
 
 </div>
 
@@ -43,10 +43,13 @@
 
 | Модуль | Описание |
 |--------|----------|
-| **Игровые твики** | 28 оптимизаций реестра: Game Bar, Game DVR, HAGS, приоритеты GPU/CPU, таймеры, фоновые приложения |
+| **Игровые твики** | 24 настройки реестра (18 безопасных, 2 умеренных, 4 продвинутых). Продвинутые явно помечены и не попадают в игровые профили |
+| **Игровой режим** | Три готовых профиля настроек, импорт/экспорт пользовательских профилей JSON с проверкой и предпросмотром, замер загрузки CPU/памяти/процессов/плана питания |
+| **Сессия на время игры** | Обратимо понижает приоритет выбранных фоновых программ до Idle и по желанию временно включает план «Высокая производительность»; журнал сессии восстанавливает изменения при следующем запуске после сбоя |
+| **Фоновый шум** | Список автозапуска с понятным назначением, отключением и резервной копией исходного состояния |
 | **Управление службами** | Отключение 18 ненужных служб (телеметрия, Xbox, факс, геолокация) с цветовыми статусами |
 | **Конфиденциальность** | Блокировка телеметрии Microsoft, рекламного ID, Copilot, Recall, журнала активности |
-| **Очистка системы** | Удаление 25+ предустановленных приложений (Cortana, Teams, Candy Crush...) + очистка temp |
+| **Очистка системы** | Удаление выбранных предустановленных приложений (Cortana, Teams, Candy Crush...) с подтверждением и проверкой результата + безопасная очистка временных файлов |
 | **Оптимизация сети** | Отключение Nagle, TCP-оптимизация, настройка DNS (Cloudflare/Google/Quad9) |
 | **Драйверы** | Определение оборудования и ссылки на последние драйверы |
 | **Электропитание** | Ultimate Performance, отключение гибернации, управление планами питания |
@@ -60,11 +63,11 @@
 
 ### Скачать готовый EXE
 
-1. Перейди в [Releases](https://github.com/by-sonic/SonicBoost/releases/latest)
+1. Перейди в [Releases](https://github.com/mortvyyded/SonicBoost/releases/latest)
 2. Скачай `SonicBoost.exe`
-3. Запусти **от имени администратора**
+3. Сверь SHA-256 с файлом `SHA256SUMS.txt` из релиза и запусти **от имени администратора**
 4. Переключай твики — каждый сразу записывается в реестр, статус перечитывается оттуда же
-5. Не понравилось — раздел **«Откат»** возвращает всё к состоянию до SonicBoost
+5. Не понравилось — раздел **«Откат»** возвращает исходные значения, а не подставляет условное «выключено»
 
 > ### ⚠️ Внимание пользователям v1.1.0
 >
@@ -76,36 +79,59 @@
 
 ### Собрать из исходников
 
-```bash
-git clone https://github.com/by-sonic/SonicBoost.git
+```powershell
+git clone https://github.com/mortvyyded/SonicBoost.git
 cd SonicBoost
-dotnet publish src/SonicBoost/SonicBoost.csproj -c Release -r win-x64 --self-contained true -p:PublishSingleFile=true -o publish
+dotnet build SonicBoost.sln -c Release
+dotnet run --project tests/SonicBoost.Tests/SonicBoost.Tests.csproj -c Release --no-build
+dotnet publish src/SonicBoost/SonicBoost.csproj -c Release -r win-x64 --self-contained true --no-restore -o publish
 ```
 
 Готовый файл: `publish/SonicBoost.exe`
 
+Требуется .NET SDK 10.0. Приложение использует `requireAdministrator` в манифесте, поэтому запуск из проводника сопровождается UAC.
+
 ## Технологии
 
-- **.NET 8** — WPF, self-contained single-file
+- **.NET 10** — WPF, self-contained single-file, версия 1.3.0
 - **WPF UI (Fluent)** — Mica, тёмная тема, Fluent Design
 - **CommunityToolkit.Mvvm** — MVVM, source generators
 - **Реестр Windows** — прямое чтение/запись через `Microsoft.Win32`
+- **Тесты** — 34 теста ядра без изменения реальной системы; CI собирает проект, запускает тесты и публикует EXE с контрольной суммой
 
 ## Безопасность и откат
 
-- Перед первой записью в параметр его исходное значение сохраняется в
-  `%LocalAppData%\SonicBoost\Backups\state.json` — **на диск, а не в память**,
-  поэтому откат доступен и после перезапуска приложения
+- Перед первой записью исходное значение параметра сохраняется на диск в
+  `%ProgramData%\SonicBoost\Backups\state.json`. Каталог защищён ACL, запись
+  атомарная и проверяется чтением; ошибка сохранения останавливает изменение,
+  а не оставляет его без точки отката
+- Старые резервные копии из `%LocalAppData%\SonicBoost\Backups` переносятся
+  автоматически; состояние версионируется и проверяется при чтении
+- Если значение изменили вручную или другая программа, SonicBoost не
+  перетирает его молча: конфликт показывается пользователю
 - Раздел **«Откат»**: вернуть всё одной кнопкой, посмотреть число изменений,
-  выгрузить `.reg` (реестр) и `.bat` (типы запуска служб) для ручного
-  восстановления — даже без SonicBoost
-- Служба при включении обратно получает **свой исходный** тип запуска, а не
-  «Вручную» по умолчанию
+  выгрузить `.reg` (реестр), `.bat` (типы запуска служб) и `hosts`-резервную
+  копию для ручного восстановления — даже без SonicBoost
+- Служба при отключении возвращается к **своему исходному** типу запуска и
+  состоянию, а не к «Вручную» по умолчанию
 - Правки файла `hosts` помечены маркерами и снимаются кнопкой «Снять блокировку»
 - Массовые операции («Применить все», «Отключить все безопасные») спрашивают
   подтверждение и показывают, сколько и чего именно изменится
+- Удаление приложений и очистка Temp требуют подтверждения, проверяют
+  фактический результат и не обещают откат того, что восстановить нельзя
+- Сессия игры пишет журнал изменений и при следующем запуске возвращает
+  приоритеты процессов и план питания, даже если прошлый запуск завершился сбоем
 - Цветовая маркировка рисков: **Безопасно** / **Умеренно** / **Продвинуто**
 - Открытый исходный код — проверяй каждую строку
+
+## Проверка, CI и подпись
+
+GitHub Actions запускает тесты ядра, собирает self-contained `SonicBoost.exe`, считает
+`SHA256SUMS.txt` и прикрепляет оба файла к релизу по тегу `v*`. Подпись кода опциональна:
+добавьте в настройки репозитория секреты `SIGNING_PFX_BASE64` (PFX в base64) и
+`SIGNING_PFX_PASSWORD`; при их отсутствии сборка выпускается неподписанной, а шаг подписи
+явно пропускается. Без настроенного сертификата Windows SmartScreen может показывать
+предупреждение — проверяйте SHA-256.
 
 ## RoseVPN
 

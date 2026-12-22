@@ -4,7 +4,6 @@ using SonicBoost.Views;
 using System.Diagnostics;
 using System.Windows;
 using System.Windows.Controls;
-using System.Windows.Input;
 using Wpf.Ui.Controls;
 
 namespace SonicBoost;
@@ -37,6 +36,7 @@ public partial class MainWindow : FluentWindow
     {
         "Dashboard" => new DashboardPage(App.GetService<DashboardViewModel>()),
         "Tweaks" => new TweaksPage(App.GetService<TweaksViewModel>()),
+        "GameMode" => new GameModePage(App.GetService<GameModeViewModel>()),
         "Services" => new ServicesPage(App.GetService<ServicesViewModel>()),
         "Privacy" => new PrivacyPage(App.GetService<PrivacyViewModel>()),
         "Debloat" => new DebloatPage(App.GetService<DebloatViewModel>()),
@@ -46,11 +46,6 @@ public partial class MainWindow : FluentWindow
         "Backup" => new BackupPage(App.GetService<BackupViewModel>()),
         _ => null
     };
-
-    private void SonicVpnCard_Click(object sender, MouseButtonEventArgs e)
-    {
-        Process.Start(new ProcessStartInfo("https://t.me/rosevpnru_bot") { UseShellExecute = true });
-    }
 
     private void OpenLogFile_Click(object sender, RoutedEventArgs e)
     {
