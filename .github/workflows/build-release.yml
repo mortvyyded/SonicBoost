@@ -87,7 +87,7 @@ jobs:
       shell: pwsh
       run: |
         $hash = (Get-FileHash 'publish/SonicBoost.exe' -Algorithm SHA256).Hash.ToLowerInvariant()
-        "$hash  SonicBoost.exe" | Set-Content -Path 'publish/SHA256SUMS.txt' -Encoding ascii
+        [IO.File]::WriteAllText('publish/SHA256SUMS.txt', "$hash  SonicBoost.exe`n", [Text.Encoding]::ASCII)
 
     - name: Upload artifact
       uses: actions/upload-artifact@v4
