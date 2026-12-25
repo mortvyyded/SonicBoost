@@ -43,7 +43,7 @@ public partial class GameModeViewModel : ObservableObject
     [ObservableProperty] private string _sessionSummary = "Игровая сессия не запущена.";
     [ObservableProperty] private bool _switchPowerPlan = true;
 
-    public ObservableCollection<GameProfile> Profiles { get; } = [];
+    public ObservableCollection<GameProfileItem> Profiles { get; } = [];
     public ObservableCollection<SelectableProcess> Processes { get; } = [];
     public ObservableCollection<StartupEntry> StartupEntries { get; } = [];
 
@@ -77,14 +77,24 @@ public partial class GameModeViewModel : ObservableObject
         var emitted = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         foreach (var builtIn in GameProfileCatalog.All())
         {
-            Profiles.Add(imported.TryGetValue(builtIn.Id, out var overridden) ? overridden : builtIn);
+            Profiles.Add(new GameProfileItem(imported.TryGetValue(builtIn.Id, out var overridden) ? overridden : builtIn));
             emitted.Add(builtIn.Id);
         }
         foreach (var profile in _importedProfiles)
         {
             if (emitted.Add(profile.Id))
-                Profiles.Add(profile);
+                Profiles.Add(new GameProfileItem(profile));
         }
+        RefreshProfileStates();
+    }
+
+    private GameProfileStatus EvaluateProfile(GameProfile profile)
+        => GameProfileCatalog.Evaluate(profile, _engine.GetAllTweaks(), _engine.IsTweakApplied);
+
+    private void RefreshProfileStates()
+    {
+        foreach (var item in Profiles)
+            item.UpdateStatus(EvaluateProfile(item.Profile));
     }
 
     private static bool SameProfile(GameProfile left, GameProfile right)
@@ -107,7 +117,7 @@ public partial class GameModeViewModel : ObservableObject
             return;
         try
         {
-            var json = GameProfileTransfer.Export(Profiles);
+            var json = GameProfileTransfer.Export(Profiles.Select(item => item.Profile));
             File.WriteAllText(dialog.FileName, json, new UTF8Encoding(false));
             IsError = false;
             StatusMessage = $"✓ Профили экспортированы: {Profiles.Count} шт. Файл не содержит резервных копий реестра или данных Windows.";
@@ -138,7 +148,7 @@ public partial class GameModeViewModel : ObservableObject
             if (info.Length > GameProfileTransfer.MaxFileBytes)
                 throw new InvalidDataException($"Файл больше допустимых {GameProfileTransfer.MaxFileBytes / 1024} КБ.");
             var imported = GameProfileTransfer.ParseImport(File.ReadAllText(dialog.FileName, Encoding.UTF8), _engine.GetAllTweaks());
-            var existing = Profiles.ToDictionary(p => p.Id, StringComparer.OrdinalIgnoreCase);
+            var existing = Profiles.ToDictionary(p => p.Id, p => p.Profile, StringComparer.OrdinalIgnoreCase);
             var target = _importedProfiles.ToList();
             var changed = imported.Count(p => !existing.TryGetValue(p.Id, out var current) || !SameProfile(current, p));
             if (changed == 0)
@@ -213,6 +223,7 @@ public partial class GameModeViewModel : ObservableObject
             SessionSummary = IsSessionActive
                 ? "Есть активный или незавершённый журнал сессии. Нажмите «Завершить сессию», чтобы вернуть приоритеты и план питания."
                 : "Игровая сессия не запущена.";
+            RefreshProfileStates();
         }
         catch (Exception ex)
         {
@@ -256,10 +267,16 @@ public partial class GameModeViewModel : ObservableObject
     }
 
     [RelayCommand]
-    private async Task ApplyProfileAsync(GameProfile? profile)
+    private async Task ApplyProfileAsync(GameProfileItem? item)
     {
-        if (profile is null || IsBusy)
+        if (item is null || IsBusy)
             return;
+        if (item.IsApplied)
+        {
+            await CheckProfileAsync(item);
+            return;
+        }
+        var profile = item.Profile;
         if (!UserPrompt.Confirm(
                 $"Применить профиль «{profile.Name}»?",
                 profile.Description + "\n\n" + profile.Note +
@@ -310,6 +327,35 @@ public partial class GameModeViewModel : ObservableObject
             IsError = true;
             StatusMessage = $"❌ Не удалось применить профиль: {ex.Message}";
             _log.Error("GameMode profile", ex);
+        }
+        finally
+        {
+            IsBusy = false;
+            item.UpdateStatus(EvaluateProfile(profile));
+        }
+    }
+
+    private async Task CheckProfileAsync(GameProfileItem item)
+    {
+        IsBusy = true;
+        IsError = false;
+        StatusMessage = $"Проверка профиля «{item.Name}»...";
+        try
+        {
+            var status = await Task.Run(() => EvaluateProfile(item.Profile));
+            item.UpdateStatus(status);
+            IsError = !status.IsApplied;
+            StatusMessage = status.IsApplied
+                ? $"✓ Профиль «{item.Name}»: применены все настройки ({status.TotalCount} из {status.TotalCount})."
+                : $"⚠ Профиль «{item.Name}»: применено {status.AppliedCount} из {status.TotalCount}. Нажмите «Применить профиль», чтобы дополнить.";
+            if (IsError) _log.Warn("GameMode profile check: " + StatusMessage);
+            else _log.Info("GameMode profile check: " + StatusMessage);
+        }
+        catch (Exception ex)
+        {
+            IsError = true;
+            StatusMessage = $"❌ Не удалось проверить профиль: {ex.Message}";
+            _log.Error("GameMode profile check", ex);
         }
         finally
         {

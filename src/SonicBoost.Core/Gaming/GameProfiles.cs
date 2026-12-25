@@ -9,6 +9,12 @@ public sealed record GameProfile(
     IReadOnlyList<string> TweakIds,
     string Note);
 
+public readonly record struct GameProfileStatus(int AppliedCount, int TotalCount)
+{
+    public bool IsApplied => TotalCount > 0 && AppliedCount == TotalCount;
+    public bool IsPartiallyApplied => AppliedCount > 0 && AppliedCount < TotalCount;
+}
+
 public static class GameProfileCatalog
 {
     public static IReadOnlyList<GameProfile> All() =>
@@ -39,4 +45,11 @@ public static class GameProfileCatalog
             .Where(t => t is not null)
             .Cast<TweakItem>()
             .ToList();
+
+    public static GameProfileStatus Evaluate(GameProfile profile, IReadOnlyList<TweakItem> catalog,
+        Func<TweakItem, bool> isApplied)
+    {
+        var resolved = Resolve(profile, catalog);
+        return new GameProfileStatus(resolved.Count(isApplied), resolved.Count);
+    }
 }
