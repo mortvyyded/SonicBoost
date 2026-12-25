@@ -17,6 +17,8 @@ using SonicBoost.Views;
 using System.Diagnostics;
 using System.Security.Principal;
 using System.Windows;
+using System.Windows.Media;
+using Wpf.Ui.Appearance;
 
 namespace SonicBoost;
 
@@ -63,6 +65,8 @@ public partial class App : Application
 
     protected override async void OnStartup(StartupEventArgs e)
     {
+        ApplicationAccentColorManager.Apply(Color.FromRgb(0x1E, 0x90, 0xFF), ApplicationTheme.Dark, false, false);
+
         using var identity = WindowsIdentity.GetCurrent();
         var principal = new WindowsPrincipal(identity);
         IsAdmin = principal.IsInRole(WindowsBuiltInRole.Administrator);

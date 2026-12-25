@@ -12,9 +12,9 @@ public class RiskToBrushConverter : IValueConverter
     {
         return value is TweakRisk risk ? risk switch
         {
-            TweakRisk.Safe => new SolidColorBrush(Color.FromArgb(0x33, 0x00, 0xC8, 0x53)),
-            TweakRisk.Moderate => new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0xA0, 0x00)),
-            TweakRisk.Advanced => new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0x17, 0x44)),
+            TweakRisk.Safe => new SolidColorBrush(Color.FromArgb(0x33, 0x2D, 0xD4, 0xBF)),
+            TweakRisk.Moderate => new SolidColorBrush(Color.FromArgb(0x33, 0x60, 0xA5, 0xFA)),
+            TweakRisk.Advanced => new SolidColorBrush(Color.FromArgb(0x33, 0xFB, 0x71, 0x85)),
             _ => Brushes.Transparent
         } : Brushes.Transparent;
     }
@@ -127,9 +127,9 @@ public class BoolToStatusBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        return value is true 
-            ? new SolidColorBrush(Color.FromArgb(0x33, 0x00, 0xE6, 0x76)) 
-            : new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0x55, 0x55));
+        return value is true
+            ? new SolidColorBrush(Color.FromArgb(0x33, 0x2D, 0xD4, 0xBF))
+            : new SolidColorBrush(Color.FromArgb(0x33, 0xFB, 0x71, 0x85));
     }
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
@@ -147,9 +147,9 @@ public class InverseBoolToStatusBrushConverter : IValueConverter
 {
     public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
     {
-        return value is true 
-            ? new SolidColorBrush(Color.FromArgb(0x33, 0xFF, 0x55, 0x55)) 
-            : new SolidColorBrush(Color.FromArgb(0x33, 0x00, 0xE6, 0x76));
+        return value is true
+            ? new SolidColorBrush(Color.FromArgb(0x33, 0xFB, 0x71, 0x85))
+            : new SolidColorBrush(Color.FromArgb(0x33, 0x2D, 0xD4, 0xBF));
     }
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }
@@ -177,7 +177,19 @@ public class ErrorToStatusForegroundConverter : IValueConverter
     {
         return value is true
             ? new SolidColorBrush(Color.FromRgb(0xFF, 0x6B, 0x6B))
-            : new SolidColorBrush(Color.FromRgb(0x80, 0xCA, 0xFF));
+            : new SolidColorBrush(Color.FromRgb(0x8D, 0xCB, 0xFF));
     }
+    public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
+}
+
+public class AppliedToAppearanceConverter : IValueConverter
+{
+    public object Convert(object value, Type targetType, object parameter, CultureInfo culture)
+    {
+        return value is true
+            ? Wpf.Ui.Controls.ControlAppearance.Secondary
+            : Wpf.Ui.Controls.ControlAppearance.Primary;
+    }
+
     public object ConvertBack(object value, Type targetType, object parameter, CultureInfo culture) => throw new NotSupportedException();
 }

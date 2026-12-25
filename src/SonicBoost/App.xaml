@@ -12,6 +12,16 @@
             </ResourceDictionary.MergedDictionaries>
 
             <SolidColorBrush x:Key="SonicAccentBrush" Color="#1E90FF" />
+            <SolidColorBrush x:Key="SonicAccentTextBrush" Color="#4DA6FF" />
+            <SolidColorBrush x:Key="SonicTextPrimaryBrush" Color="#E8ECF2" />
+            <SolidColorBrush x:Key="SonicTextBodyBrush" Color="#B8C0CE" />
+            <SolidColorBrush x:Key="SonicTextSecondaryBrush" Color="#9EA7B8" />
+            <SolidColorBrush x:Key="SonicTextMutedBrush" Color="#8490A3" />
+            <SolidColorBrush x:Key="SonicInfoTextBrush" Color="#8DCBFF" />
+            <SolidColorBrush x:Key="SonicSuccessBrush" Color="#5EEAD4" />
+            <SolidColorBrush x:Key="SonicSuccessSurfaceBrush" Color="#262DD4BF" />
+            <SolidColorBrush x:Key="SonicInfoSurfaceBrush" Color="#241E90FF" />
+            <SolidColorBrush x:Key="SonicNeutralSurfaceBrush" Color="#149EA7B8" />
 
             <helpers:RiskToBrushConverter x:Key="RiskToBrushConverter" />
             <helpers:RiskToVisibilityConverter x:Key="RiskToVisibilityConverter" />
@@ -27,6 +37,7 @@
             <helpers:InverseBoolToStatusBrushConverter x:Key="InverseBoolToStatusBrushConverter" />
             <helpers:ErrorToStatusBackgroundConverter x:Key="ErrorToStatusBackgroundConverter" />
             <helpers:ErrorToStatusForegroundConverter x:Key="ErrorToStatusForegroundConverter" />
+            <helpers:AppliedToAppearanceConverter x:Key="AppliedToAppearanceConverter" />
         </ResourceDictionary>
     </Application.Resources>
 </Application>

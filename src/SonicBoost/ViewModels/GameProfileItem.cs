@@ -16,6 +16,7 @@ public partial class GameProfileItem : ObservableObject
     [ObservableProperty] private bool _isPartiallyApplied;
     [ObservableProperty] private string _statusText = "Не проверен";
     [ObservableProperty] private string _statusBrush = "#9EA7B8";
+    [ObservableProperty] private string _statusBackground = "#149EA7B8";
     [ObservableProperty] private string _actionLabel = "Применить профиль";
 
     public GameProfileItem(GameProfile profile)
@@ -30,19 +31,22 @@ public partial class GameProfileItem : ObservableObject
         if (status.IsApplied)
         {
             StatusText = "✓ Применён";
-            StatusBrush = "#4ADE80";
+            StatusBrush = "#5EEAD4";
+            StatusBackground = "#262DD4BF";
             ActionLabel = "Проверить снова";
         }
         else if (status.IsPartiallyApplied)
         {
             StatusText = $"Применён частично · {status.AppliedCount} из {status.TotalCount}";
-            StatusBrush = "#E0B36A";
+            StatusBrush = "#8DCBFF";
+            StatusBackground = "#241E90FF";
             ActionLabel = "Применить профиль";
         }
         else
         {
             StatusText = "Не применён";
             StatusBrush = "#9EA7B8";
+            StatusBackground = "#149EA7B8";
             ActionLabel = "Применить профиль";
         }
     }

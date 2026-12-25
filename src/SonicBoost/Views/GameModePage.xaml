@@ -6,6 +6,33 @@
     Title="Игровой режим"
     Loaded="Page_Loaded">
 
+    <Page.Resources>
+        <Style x:Key="GameCardStyle" TargetType="Border">
+            <Setter Property="Background" Value="{DynamicResource CardBackgroundFillColorDefaultBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource CardStrokeColorDefaultBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="10" />
+        </Style>
+        <Style x:Key="GameSectionHeaderStyle" TargetType="Border">
+            <Setter Property="BorderBrush" Value="{StaticResource SonicAccentBrush}" />
+            <Setter Property="BorderThickness" Value="3,0,0,0" />
+            <Setter Property="Padding" Value="10,1,0,1" />
+            <Setter Property="HorizontalAlignment" Value="Left" />
+        </Style>
+        <Style x:Key="GameSectionTitleStyle" TargetType="TextBlock">
+            <Setter Property="FontSize" Value="17" />
+            <Setter Property="FontWeight" Value="SemiBold" />
+            <Setter Property="Foreground" Value="{StaticResource SonicTextPrimaryBrush}" />
+        </Style>
+        <Style x:Key="GameMetricMarkerStyle" TargetType="Ellipse">
+            <Setter Property="Width" Value="6" />
+            <Setter Property="Height" Value="6" />
+            <Setter Property="Fill" Value="{StaticResource SonicAccentBrush}" />
+            <Setter Property="VerticalAlignment" Value="Center" />
+            <Setter Property="Margin" Value="0,0,7,0" />
+        </Style>
+    </Page.Resources>
+
     <Grid Margin="40,28">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
@@ -15,14 +42,14 @@
 
         <DockPanel Margin="0,0,0,14">
             <StackPanel>
-                <TextBlock Text="Игровой режим" FontSize="22" FontWeight="Bold" Foreground="#E8ECF2" />
-                <TextBlock Text="Профили, обратимый режим на время игры, автозапуск и честный снимок нагрузки" FontSize="13" Foreground="#9EA7B8" Margin="0,6,0,0" />
+                <TextBlock Text="Игровой режим" FontSize="22" FontWeight="Bold" Foreground="{StaticResource SonicTextPrimaryBrush}" />
+                <TextBlock Text="Профили, обратимый режим на время игры, автозапуск и честный снимок нагрузки" FontSize="13" Foreground="{StaticResource SonicTextSecondaryBrush}" Margin="0,6,0,0" />
             </StackPanel>
             <ui:Button Content="Обновить" Command="{Binding RefreshCommand}" HorizontalAlignment="Right"
                        IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}" />
         </DockPanel>
 
-        <Border Grid.Row="1" CornerRadius="8" Padding="14,10" Margin="0,0,0,14"
+        <Border Grid.Row="1" CornerRadius="10" Padding="14,11" Margin="0,0,0,14"
                 Background="{Binding IsError, Converter={StaticResource ErrorToStatusBackgroundConverter}}"
                 Visibility="{Binding StatusMessage, Converter={StaticResource StringToVisibilityConverter}}">
             <TextBlock Text="{Binding StatusMessage}" FontSize="13" TextWrapping="Wrap"
@@ -31,48 +58,64 @@
 
         <ScrollViewer Grid.Row="2" VerticalScrollBarVisibility="Auto">
             <StackPanel MaxWidth="920">
-                <TextBlock Text="Состояние системы" FontSize="17" FontWeight="SemiBold" Foreground="#E8ECF2" />
+                <Border Style="{StaticResource GameSectionHeaderStyle}">
+                    <TextBlock Text="Состояние системы" Style="{StaticResource GameSectionTitleStyle}" />
+                </Border>
                 <UniformGrid Columns="4" Margin="0,12,0,0">
-                    <Border Background="#181B22" CornerRadius="10" Padding="16" Margin="0,0,8,0">
+                    <Border Style="{StaticResource GameCardStyle}" Padding="16" Margin="0,0,5,0">
                         <StackPanel>
-                            <TextBlock Text="Загрузка CPU" FontSize="12" Foreground="#9EA7B8" />
-                            <TextBlock Text="{Binding CpuUsage}" FontSize="20" FontWeight="Bold" Foreground="#4DA6FF" Margin="0,6,0,0" />
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Style="{StaticResource GameMetricMarkerStyle}" />
+                                <TextBlock Text="Загрузка CPU" FontSize="12" Foreground="{StaticResource SonicTextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding CpuUsage}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource SonicTextPrimaryBrush}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#181B22" CornerRadius="10" Padding="16" Margin="4,0">
+                    <Border Style="{StaticResource GameCardStyle}" Padding="16" Margin="5,0">
                         <StackPanel>
-                            <TextBlock Text="Физическая память" FontSize="12" Foreground="#9EA7B8" />
-                            <TextBlock Text="{Binding MemoryUsage}" FontSize="15" FontWeight="SemiBold" Foreground="#E8ECF2" Margin="0,9,0,0" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Style="{StaticResource GameMetricMarkerStyle}" />
+                                <TextBlock Text="Физическая память" FontSize="12" Foreground="{StaticResource SonicTextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding MemoryUsage}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource SonicTextPrimaryBrush}" Margin="0,11,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#181B22" CornerRadius="10" Padding="16" Margin="4,0">
+                    <Border Style="{StaticResource GameCardStyle}" Padding="16" Margin="5,0">
                         <StackPanel>
-                            <TextBlock Text="Процессов" FontSize="12" Foreground="#9EA7B8" />
-                            <TextBlock Text="{Binding ProcessCount}" FontSize="20" FontWeight="Bold" Foreground="#4DA6FF" Margin="0,6,0,0" />
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Style="{StaticResource GameMetricMarkerStyle}" />
+                                <TextBlock Text="Процессов" FontSize="12" Foreground="{StaticResource SonicTextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding ProcessCount}" FontSize="22" FontWeight="Bold" Foreground="{StaticResource SonicTextPrimaryBrush}" Margin="0,8,0,0" />
                         </StackPanel>
                     </Border>
-                    <Border Background="#181B22" CornerRadius="10" Padding="16" Margin="8,0,0,0">
+                    <Border Style="{StaticResource GameCardStyle}" Padding="16" Margin="5,0,0,0">
                         <StackPanel>
-                            <TextBlock Text="План питания" FontSize="12" Foreground="#9EA7B8" />
-                            <TextBlock Text="{Binding PowerPlanName}" FontSize="15" FontWeight="SemiBold" Foreground="#E8ECF2" Margin="0,9,0,0" TextWrapping="Wrap" />
+                            <StackPanel Orientation="Horizontal">
+                                <Ellipse Style="{StaticResource GameMetricMarkerStyle}" />
+                                <TextBlock Text="План питания" FontSize="12" Foreground="{StaticResource SonicTextSecondaryBrush}" />
+                            </StackPanel>
+                            <TextBlock Text="{Binding PowerPlanName}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource SonicTextPrimaryBrush}" Margin="0,11,0,0" TextWrapping="Wrap" />
                         </StackPanel>
                     </Border>
                 </UniformGrid>
-                <TextBlock FontSize="11" Foreground="#7A8494" Margin="0,8,0,0">
+                <TextBlock FontSize="11" Foreground="{StaticResource SonicTextMutedBrush}" TextWrapping="Wrap" Margin="0,9,0,0">
                     <Run Text="Снимок загрузки CPU, памяти и числа процессов на " /><Run Text="{Binding LastMeasured, Mode=OneWay}" /><Run Text=". Это не FPS и не рейтинг производительности: сравнивайте показатели до и после изменений на одинаковой задаче." />
                 </TextBlock>
 
-                <TextBlock Text="Готовые профили настроек" FontSize="17" FontWeight="SemiBold" Foreground="#E8ECF2" Margin="0,26,0,0" />
-                <TextBlock Text="Только проверенные игровые настройки из очищенного каталога. Каждый параметр сохраняет исходное значение; продвинутые твики сюда не входят." FontSize="12" Foreground="#9EA7B8" TextWrapping="Wrap" Margin="0,6,0,12" />
-                <StackPanel Orientation="Horizontal" Margin="0,0,0,12">
+                <Border Style="{StaticResource GameSectionHeaderStyle}" Margin="0,28,0,0">
+                    <TextBlock Text="Готовые профили настроек" Style="{StaticResource GameSectionTitleStyle}" />
+                </Border>
+                <TextBlock Text="Только проверенные игровые настройки из очищенного каталога. Каждый параметр сохраняет исходное значение; продвинутые твики сюда не входят." FontSize="12" Foreground="{StaticResource SonicTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,7,0,13" />
+                <StackPanel Orientation="Horizontal" Margin="0,0,0,13">
                     <ui:Button Content="Экспорт профилей" Command="{Binding ExportProfilesCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}" />
                     <ui:Button Content="Импорт профилей" Margin="10,0,0,0" Command="{Binding ImportProfilesCommand}" IsEnabled="{Binding IsBusy, Converter={StaticResource InverseBoolConverter}}" />
-                    <TextBlock Text="JSON с версией формата; без резервных копий Windows. Импорт проверяет настройки и показывает предпросмотр." FontSize="11" Foreground="#7A8494" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" MaxWidth="420" />
+                    <TextBlock Text="JSON с версией формата; без резервных копий Windows. Импорт проверяет настройки и показывает предпросмотр." FontSize="11" Foreground="{StaticResource SonicTextMutedBrush}" VerticalAlignment="Center" Margin="14,0,0,0" TextWrapping="Wrap" MaxWidth="420" />
                 </StackPanel>
                 <ItemsControl ItemsSource="{Binding Profiles}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="#181B22" CornerRadius="10" Padding="18" Margin="0,0,0,10">
+                            <Border Style="{StaticResource GameCardStyle}" Padding="18" Margin="0,0,0,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -80,14 +123,15 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="#E8ECF2" />
-                                            <TextBlock Text="{Binding StatusText}" FontSize="12" FontWeight="SemiBold"
-                                                       Foreground="{Binding StatusBrush}" VerticalAlignment="Center" Margin="12,0,0,0" />
+                                            <TextBlock Text="{Binding Name}" FontSize="15" FontWeight="SemiBold" Foreground="{StaticResource SonicTextPrimaryBrush}" VerticalAlignment="Center" />
+                                            <Border Background="{Binding StatusBackground}" CornerRadius="9" Padding="8,4" Margin="12,0,0,0" VerticalAlignment="Center">
+                                                <TextBlock Text="{Binding StatusText}" FontSize="11" FontWeight="SemiBold" Foreground="{Binding StatusBrush}" />
+                                            </Border>
                                         </StackPanel>
-                                        <TextBlock Text="{Binding Description}" FontSize="12" Foreground="#B8C0CE" TextWrapping="Wrap" Margin="0,5,16,0" />
-                                        <TextBlock Text="{Binding Note}" FontSize="11" Foreground="#E0B36A" TextWrapping="Wrap" Margin="0,6,16,0" />
+                                        <TextBlock Text="{Binding Description}" FontSize="12" Foreground="{StaticResource SonicTextBodyBrush}" TextWrapping="Wrap" Margin="0,7,18,0" />
+                                        <TextBlock Text="{Binding Note}" FontSize="11" Foreground="{StaticResource SonicInfoTextBrush}" TextWrapping="Wrap" Margin="0,7,18,0" />
                                     </StackPanel>
-                                    <ui:Button Grid.Column="1" Content="{Binding ActionLabel}" Appearance="Primary" VerticalAlignment="Center"
+                                    <ui:Button Grid.Column="1" Content="{Binding ActionLabel}" Appearance="{Binding IsApplied, Converter={StaticResource AppliedToAppearanceConverter}}" VerticalAlignment="Center"
                                                Command="{Binding DataContext.ApplyProfileCommand, RelativeSource={RelativeSource AncestorType=Page}}"
                                                CommandParameter="{Binding}"
                                                IsEnabled="{Binding DataContext.IsBusy, RelativeSource={RelativeSource AncestorType=Page}, Converter={StaticResource InverseBoolConverter}}" />
@@ -97,22 +141,24 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="Сессия на время игры" FontSize="17" FontWeight="SemiBold" Foreground="#E8ECF2" Margin="0,26,0,0" />
-                <Border Background="#181B22" CornerRadius="10" Padding="18" Margin="0,12,0,0">
+                <Border Style="{StaticResource GameSectionHeaderStyle}" Margin="0,28,0,0">
+                    <TextBlock Text="Сессия на время игры" Style="{StaticResource GameSectionTitleStyle}" />
+                </Border>
+                <Border Style="{StaticResource GameCardStyle}" Padding="18" Margin="0,12,0,0">
                     <StackPanel>
-                        <TextBlock Text="{Binding SessionSummary}" FontSize="12" Foreground="#B8C0CE" TextWrapping="Wrap" />
+                        <TextBlock Text="{Binding SessionSummary}" FontSize="12" Foreground="{StaticResource SonicTextBodyBrush}" TextWrapping="Wrap" />
                         <CheckBox Content="Временно включить план «Высокая производительность» (если он есть в системе)"
-                                  IsChecked="{Binding SwitchPowerPlan, Mode=TwoWay}" Foreground="#E8ECF2" Margin="0,14,0,0" />
-                        <TextBlock Text="Отметьте фоновые программы с открытым окном, приоритет которых нужно снизить до Idle. Не отмечайте игру или приложения, отзывчивость которых важна: это не ускоряет их, а отдаёт ресурсы другим задачам." FontSize="11" Foreground="#9EA7B8" TextWrapping="Wrap" Margin="0,14,0,8" />
-                        <Border Background="#11141A" CornerRadius="8" Padding="12" MaxHeight="190">
+                                  IsChecked="{Binding SwitchPowerPlan, Mode=TwoWay}" Foreground="{StaticResource SonicTextPrimaryBrush}" Margin="0,14,0,0" />
+                        <TextBlock Text="Отметьте фоновые программы с открытым окном, приоритет которых нужно снизить до Idle. Не отмечайте игру или приложения, отзывчивость которых важна: это не ускоряет их, а отдаёт ресурсы другим задачам." FontSize="11" Foreground="{StaticResource SonicTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,14,0,9" />
+                        <Border Background="{DynamicResource ControlFillColorSecondaryBrush}" BorderBrush="{DynamicResource ControlStrokeColorDefaultBrush}" BorderThickness="1" CornerRadius="8" Padding="12" MaxHeight="190">
                             <ScrollViewer VerticalScrollBarVisibility="Auto">
                                 <ItemsControl ItemsSource="{Binding Processes}">
                                     <ItemsControl.ItemTemplate>
                                         <DataTemplate>
                                             <CheckBox IsChecked="{Binding IsSelected, Mode=TwoWay}" Margin="0,0,0,8">
                                                 <StackPanel>
-                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" Foreground="#E8ECF2" />
-                                                    <TextBlock Text="{Binding WindowTitle}" FontSize="11" Foreground="#7F8A9B" TextTrimming="CharacterEllipsis" MaxWidth="760" />
+                                                    <TextBlock Text="{Binding DisplayName}" FontSize="12" Foreground="{StaticResource SonicTextPrimaryBrush}" />
+                                                    <TextBlock Text="{Binding WindowTitle}" FontSize="11" Foreground="{StaticResource SonicTextSecondaryBrush}" TextTrimming="CharacterEllipsis" MaxWidth="760" />
                                                 </StackPanel>
                                             </CheckBox>
                                         </DataTemplate>
@@ -126,16 +172,18 @@
                             <ui:Button Content="Завершить сессию и вернуть всё" Margin="10,0,0,0" Command="{Binding StopSessionCommand}"
                                        IsEnabled="{Binding IsSessionActive}" />
                         </StackPanel>
-                        <TextBlock Text="SonicBoost не закрывает выбранные программы и не меняет их автозапуск во время сессии. При штатном завершении или следующем запуске после сбоя журнал сессии используется для возврата сохранённых приоритетов и плана питания. Внешние изменения не перезаписываются." FontSize="11" Foreground="#7A8494" TextWrapping="Wrap" Margin="0,12,0,0" />
+                        <TextBlock Text="SonicBoost не закрывает выбранные программы и не меняет их автозапуск во время сессии. При штатном завершении или следующем запуске после сбоя журнал сессии используется для возврата сохранённых приоритетов и плана питания. Внешние изменения не перезаписываются." FontSize="11" Foreground="{StaticResource SonicTextMutedBrush}" TextWrapping="Wrap" Margin="0,12,0,0" />
                     </StackPanel>
                 </Border>
 
-                <TextBlock Text="Автозагрузка и фоновый шум" FontSize="17" FontWeight="SemiBold" Foreground="#E8ECF2" Margin="0,26,0,0" />
-                <TextBlock Text="Записи из ветвей Run текущего пользователя и всех пользователей. Отключение сохраняет исходное значение в «Откат»; сама программа не удаляется." FontSize="12" Foreground="#9EA7B8" TextWrapping="Wrap" Margin="0,6,0,12" />
+                <Border Style="{StaticResource GameSectionHeaderStyle}" Margin="0,28,0,0">
+                    <TextBlock Text="Автозагрузка и фоновый шум" Style="{StaticResource GameSectionTitleStyle}" />
+                </Border>
+                <TextBlock Text="Записи из ветвей Run текущего пользователя и всех пользователей. Отключение сохраняет исходное значение в «Откат»; сама программа не удаляется." FontSize="12" Foreground="{StaticResource SonicTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,7,0,13" />
                 <ItemsControl ItemsSource="{Binding StartupEntries}">
                     <ItemsControl.ItemTemplate>
                         <DataTemplate>
-                            <Border Background="#181B22" CornerRadius="10" Padding="18" Margin="0,0,0,10">
+                            <Border Style="{StaticResource GameCardStyle}" Padding="18" Margin="0,0,0,10">
                                 <Grid>
                                     <Grid.ColumnDefinitions>
                                         <ColumnDefinition Width="*" />
@@ -143,12 +191,12 @@
                                     </Grid.ColumnDefinitions>
                                     <StackPanel>
                                         <StackPanel Orientation="Horizontal">
-                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="#E8ECF2" />
-                                            <TextBlock Text=" · " Foreground="#7A8494" />
-                                            <TextBlock Text="{Binding Scope}" FontSize="11" Foreground="#7A8494" VerticalAlignment="Center" />
+                                            <TextBlock Text="{Binding Name}" FontSize="14" FontWeight="SemiBold" Foreground="{StaticResource SonicTextPrimaryBrush}" />
+                                            <TextBlock Text=" · " Foreground="{StaticResource SonicTextMutedBrush}" />
+                                            <TextBlock Text="{Binding Scope}" FontSize="11" Foreground="{StaticResource SonicTextMutedBrush}" VerticalAlignment="Center" />
                                         </StackPanel>
-                                        <TextBlock Text="{Binding Command}" FontSize="11" Foreground="#97A3B4" TextWrapping="Wrap" Margin="0,4,16,0" />
-                                        <TextBlock Text="{Binding Recommendation}" FontSize="11" Foreground="#E0B36A" TextWrapping="Wrap" Margin="0,5,16,0" />
+                                        <TextBlock Text="{Binding Command}" FontSize="11" Foreground="{StaticResource SonicTextSecondaryBrush}" TextWrapping="Wrap" Margin="0,4,16,0" />
+                                        <TextBlock Text="{Binding Recommendation}" FontSize="11" Foreground="{StaticResource SonicInfoTextBrush}" TextWrapping="Wrap" Margin="0,5,16,0" />
                                     </StackPanel>
                                     <ui:Button Grid.Column="1" Content="Отключить автозапуск" VerticalAlignment="Center"
                                                Command="{Binding DataContext.DisableStartupCommand, RelativeSource={RelativeSource AncestorType=Page}}"
@@ -160,7 +208,7 @@
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
 
-                <TextBlock Text="Информация: «Игровой режим Windows» и другие твики из профилей применяются как обычные настройки реестра и остаются включёнными до обратного переключения или отката в разделе «Откат»." FontSize="11" Foreground="#7A8494" TextWrapping="Wrap" Margin="0,10,0,20" />
+                <TextBlock Text="Информация: «Игровой режим Windows» и другие твики из профилей применяются как обычные настройки реестра и остаются включёнными до обратного переключения или отката в разделе «Откат»." FontSize="11" Foreground="{StaticResource SonicTextMutedBrush}" TextWrapping="Wrap" Margin="0,10,0,20" />
             </StackPanel>
         </ScrollViewer>
     </Grid>

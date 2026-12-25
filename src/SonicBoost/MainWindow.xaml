@@ -104,7 +104,7 @@
                                             </Trigger>
                                             <Trigger Property="IsSelected" Value="True">
                                                 <Setter TargetName="Bd" Property="Background" Value="#2A1E90FF" />
-                                                <Setter Property="Foreground" Value="#4DA6FF" />
+                                                <Setter Property="Foreground" Value="{StaticResource SonicAccentTextBrush}" />
                                             </Trigger>
                                         </ControlTemplate.Triggers>
                                     </ControlTemplate>
